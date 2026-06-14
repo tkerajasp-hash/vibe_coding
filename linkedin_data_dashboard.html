@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data & BI — Tableau de Bord Marché Emploi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:          #0a0a0f;
+    --bg2:         #111118;
+    --bg3:         #18181f;
+    --border:      rgba(255,255,255,0.07);
+    --text:        #e8e8f0;
+    --text2:       #888899;
+    --accent:      #7c6af7;
+    --accent2:     #0ea5e9;
+    --accent3:     #10b981;
+    --danger:      #f43f5e;
+    --warning:     #f59e0b;
+    --radius:      12px;
+    --radius-lg:   20px;
+    --font-display: 'Syne', sans-serif;
+    --font-mono:    'DM Mono', monospace;
+    --font-body:    'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 2rem 3rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    background: linear-gradient(180deg, rgba(124,106,247,0.06) 0%, transparent 100%);
+  }
+
+  .header-left h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, #a8a0ff 50%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-left p {
+    margin-top: 0.5rem;
+    color: var(--text2);
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  .header-meta {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .meta-badge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text2);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .meta-badge strong {
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  /* ── FILTRES ── */
+  .filters-bar {
+    padding: 1.25rem 3rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .filter-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    margin-right: 0.5rem;
+    font-weight: 500;
+  }
+
+  .filter-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .filter-separator {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 0.25rem;
+  }
+
+  /* ── MAIN GRID ── */
+  .main {
+    padding: 2rem 3rem;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── KPI ROW ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .kpi-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+  }
+
+  .kpi-card:hover { border-color: rgba(255,255,255,0.15); }
+
+  .kpi-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--text2);
+    margin-top: 0.4rem;
+  }
+
+  /* ── SECTION TITRE ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2.5rem 0 1.25rem;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .section-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  /* ── OUTILS GLOBAL ── */
+  .tools-global {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+  }
+
+  .tool-row:last-child { border-bottom: none; }
+  .tool-row:hover { background: rgba(255,255,255,0.03); }
+  .tool-row.hidden { display: none; }
+
+  .tool-rank {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text2);
+    width: 1.5rem;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .tool-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    width: 130px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tool-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .tool-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .tool-count {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text2);
+    width: 3rem;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .tool-pct {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    width: 3.5rem;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Mini pastilles par domaine */
+  .tool-domains {
+    display: flex;
+    gap: 3px;
+    width: 140px;
+    flex-shrink: 0;
+  }
+
+  .domain-pip {
+    height: 14px;
+    border-radius: 3px;
+    flex: 1;
+    opacity: 0.2;
+    transition: opacity 0.2s;
+    position: relative;
+  }
+
+  .domain-pip.has-data { opacity: 0.8; }
+  .domain-pip:hover { opacity: 1; }
+
+  /* ── GRID DOMAINES ── */
+  .domains-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .domain-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .domain-card.hidden { display: none; }
+
+  .domain-card:hover {
+    border-color: rgba(255,255,255,0.15);
+    transform: translateY(-2px);
+  }
+
+  .domain-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 0% 0%, var(--dc, transparent) 0%, transparent 60%);
+    opacity: 0.06;
+    pointer-events: none;
+  }
+
+  .domain-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .domain-label {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .domain-emoji { font-size: 1.5rem; }
+
+  .domain-count {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text2);
+    margin-top: 0.25rem;
+  }
+
+  /* Barre d'outils mini */
+  .mini-bar-label {
+    font-size: 0.7rem;
+    color: var(--text2);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  .mini-tool-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .mini-tool-name {
+    font-size: 0.78rem;
+    width: 100px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .mini-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+  }
+
+  .mini-bar {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .mini-pct {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text2);
+    width: 2.5rem;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Villes */
+  .villes-chips {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .ville-chip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.7rem;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  .ville-chip strong { color: var(--text); font-weight: 500; }
+
+  /* ── HEATMAP OUTILS × DOMAINES ── */
+  .heatmap-wrap {
+    overflow-x: auto;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .heatmap-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    min-width: 600px;
+  }
+
+  .heatmap-table th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text2);
+    font-weight: 500;
+    padding: 0.4rem 0.5rem;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .heatmap-table th.tool-col {
+    text-align: left;
+    width: 130px;
+    color: var(--text);
+  }
+
+  .heatmap-cell {
+    width: 60px;
+    height: 28px;
+    border-radius: 6px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: rgba(255,255,255,0.9);
+    position: relative;
+    cursor: default;
+    transition: transform 0.15s;
+  }
+
+  .heatmap-cell:hover { transform: scale(1.1); z-index: 10; }
+
+  .heatmap-tool-name {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.5rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* ── OFFRES EXEMPLES ── */
+  .exemples-section { margin-bottom: 2rem; }
+
+  .exemple-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    transition: border-color 0.2s;
+  }
+
+  .exemple-card:hover { border-color: rgba(255,255,255,0.15); }
+
+  .exemple-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .exemple-titre {
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 0.2rem;
+  }
+
+  .exemple-meta {
+    font-size: 0.75rem;
+    color: var(--text2);
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .exemple-outils {
+    margin-top: 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .outil-tag {
+    background: rgba(124,106,247,0.12);
+    border: 1px solid rgba(124,106,247,0.25);
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: #a598f8;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 3rem;
+    color: var(--text2);
+    font-size: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── TOGGLE SHOW MORE ── */
+  .show-more-btn {
+    display: block;
+    width: 100%;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    color: var(--text2);
+    font-size: 0.8rem;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+  }
+
+  .show-more-btn:hover {
+    background: rgba(255,255,255,0.04);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.15);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card, .domain-card, .tools-global, .heatmap-wrap {
+    animation: fadeSlideUp 0.5s ease forwards;
+  }
+
+  .domain-card:nth-child(2) { animation-delay: 0.05s; }
+  .domain-card:nth-child(3) { animation-delay: 0.10s; }
+  .domain-card:nth-child(4) { animation-delay: 0.15s; }
+  .domain-card:nth-child(5) { animation-delay: 0.20s; }
+  .domain-card:nth-child(6) { animation-delay: 0.25s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .header, .filters-bar, .main { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .header { flex-direction: column; align-items: flex-start; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .domains-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header class="header">
+  <div class="header-left">
+    <h1>Data & BI<br>Marché Emploi</h1>
+    <p>Analyse des offres LinkedIn · France · 30 derniers jours</p>
+  </div>
+  <div class="header-meta">
+    <div class="meta-badge">
+      <span>Mise à jour</span>
+      <strong>26/04/2026 à 15:19</strong>
+    </div>
+    <div class="meta-badge">
+      <span>Offres analysées</span>
+      <strong>440</strong>
+    </div>
+    <div class="meta-badge">
+      <span>Domaines</span>
+      <strong>6</strong>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════ FILTRES ═══════════════════ -->
+<div class="filters-bar" id="filtersBar">
+  <span class="filter-label">Domaine ·</span>
+  <button class="filter-btn active" onclick="filterDomain('all', this)">Tous</button>
+  <button class="filter-btn" onclick="filterDomain('bi', this)" style="--accent:#6366f1">📊 Business Intelligence</button>
+<button class="filter-btn" onclick="filterDomain('data_analyst', this)" style="--accent:#8b5cf6">🔍 Data Analyst</button>
+<button class="filter-btn" onclick="filterDomain('data_engineering', this)" style="--accent:#0ea5e9">⚙️ Data Engineering</button>
+<button class="filter-btn" onclick="filterDomain('data_science', this)" style="--accent:#10b981">🤖 Data Science</button>
+<button class="filter-btn" onclick="filterDomain('data_governance', this)" style="--accent:#f59e0b">🛡️ Data Governance / Management</button>
+<button class="filter-btn" onclick="filterDomain('analytics_engineer', this)" style="--accent:#ec4899">🔧 Analytics Engineering</button>
+
+  <div class="filter-separator"></div>
+  <span class="filter-label">Top outils ·</span>
+  <button class="filter-btn active" onclick="filterTopN(20, this)" id="topBtn20">Top 20</button>
+  <button class="filter-btn" onclick="filterTopN(10, this)" id="topBtn10">Top 10</button>
+  <button class="filter-btn" onclick="filterTopN(30, this)" id="topBtn30">Top 30</button>
+</div>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<main class="main">
+
+  <!-- KPIs -->
+  <div class="kpi-row" id="kpiRow">
+    
+    <div class="kpi-card" style="--accent-color:#7c6af7">
+      <div class="kpi-label">Total offres</div>
+      <div class="kpi-value">440</div>
+      <div class="kpi-sub">sur 30 jours</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#6366f1">
+      <div class="kpi-label">📊 Business Intelligence</div>
+      <div class="kpi-value">100</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#8b5cf6">
+      <div class="kpi-label">🔍 Data Analyst</div>
+      <div class="kpi-value">69</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#0ea5e9">
+      <div class="kpi-label">⚙️ Data Engineering</div>
+      <div class="kpi-value">77</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#10b981">
+      <div class="kpi-label">🤖 Data Science</div>
+      <div class="kpi-value">81</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#f59e0b">
+      <div class="kpi-label">🛡️ Data Governance / Management</div>
+      <div class="kpi-value">88</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+    <div class="kpi-card" style="--accent-color:#ec4899">
+      <div class="kpi-label">🔧 Analytics Engineering</div>
+      <div class="kpi-value">25</div>
+      <div class="kpi-sub">offres analysées</div>
+    </div>
+    
+  </div>
+
+  <!-- Top outils global -->
+  <div class="section-header">
+    <div class="section-title"><span class="dot" style="background:#7c6af7"></span>Classement global des outils</div>
+    <span style="font-size:0.75rem;color:var(--text2)">% = part des offres mentionnant l'outil</span>
+  </div>
+  <div class="tools-global" id="toolsGlobal">
+    
+    <div class="tool-row" data-tool="Power BI">
+      <span class="tool-rank">#1</span>
+      <span class="tool-name">Power BI</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="100.0%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip has-data" style="background:#6366f1" title="Business Intelligence: 21 offres (21.0%)"></div><div class="domain-pip has-data" style="background:#8b5cf6" title="Data Analyst: 1 offres (1.4%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 2 offres (2.6%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">24</span>
+      <span class="tool-pct">5.5%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Python">
+      <span class="tool-rank">#2</span>
+      <span class="tool-name">Python</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="37.5%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#8b5cf6" title="Data Analyst: 3 offres (4.3%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip has-data" style="background:#10b981" title="Data Science: 3 offres (3.7%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 2 offres (8.0%)"></div></div>
+      <span class="tool-count">9</span>
+      <span class="tool-pct">2.0%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="SQL">
+      <span class="tool-rank">#3</span>
+      <span class="tool-name">SQL</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="20.8%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip has-data" style="background:#6366f1" title="Business Intelligence: 2 offres (2.0%)"></div><div class="domain-pip has-data" style="background:#8b5cf6" title="Data Analyst: 2 offres (2.9%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">5</span>
+      <span class="tool-pct">1.1%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Azure">
+      <span class="tool-rank">#4</span>
+      <span class="tool-name">Azure</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="12.5%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip has-data" style="background:#6366f1" title="Business Intelligence: 2 offres (2.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 1 offres (4.0%)"></div></div>
+      <span class="tool-count">3</span>
+      <span class="tool-pct">0.7%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Snowflake">
+      <span class="tool-rank">#5</span>
+      <span class="tool-name">Snowflake</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="12.5%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 3 offres (3.9%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">3</span>
+      <span class="tool-pct">0.7%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="GCP">
+      <span class="tool-rank">#6</span>
+      <span class="tool-name">GCP</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="12.5%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip has-data" style="background:#10b981" title="Data Science: 1 offres (1.2%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 1 offres (4.0%)"></div></div>
+      <span class="tool-count">3</span>
+      <span class="tool-pct">0.7%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="dbt">
+      <span class="tool-rank">#7</span>
+      <span class="tool-name">dbt</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="8.3%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 2 offres (2.6%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">2</span>
+      <span class="tool-pct">0.5%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Java">
+      <span class="tool-rank">#8</span>
+      <span class="tool-name">Java</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="8.3%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#10b981" title="Data Science: 1 offres (1.2%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 1 offres (4.0%)"></div></div>
+      <span class="tool-count">2</span>
+      <span class="tool-pct">0.5%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Talend">
+      <span class="tool-rank">#9</span>
+      <span class="tool-name">Talend</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip has-data" style="background:#6366f1" title="Business Intelligence: 1 offres (1.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="MicroStrategy">
+      <span class="tool-rank">#10</span>
+      <span class="tool-name">MicroStrategy</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip has-data" style="background:#6366f1" title="Business Intelligence: 1 offres (1.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="SAS">
+      <span class="tool-rank">#11</span>
+      <span class="tool-name">SAS</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#8b5cf6" title="Data Analyst: 1 offres (1.4%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Databricks">
+      <span class="tool-rank">#12</span>
+      <span class="tool-name">Databricks</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Spark">
+      <span class="tool-rank">#13</span>
+      <span class="tool-name">Spark</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="R">
+      <span class="tool-rank">#14</span>
+      <span class="tool-name">R</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#0ea5e9" title="Data Engineering: 1 offres (1.3%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="AWS">
+      <span class="tool-rank">#15</span>
+      <span class="tool-name">AWS</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#10b981" title="Data Science: 1 offres (1.2%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#ec4899" title="Analytics Engineering: 0 offres (0.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Scala">
+      <span class="tool-rank">#16</span>
+      <span class="tool-name">Scala</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 1 offres (4.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+    <div class="tool-row" data-tool="Qlik">
+      <span class="tool-rank">#17</span>
+      <span class="tool-name">Qlik</span>
+      <div class="tool-bar-wrap">
+        <div class="tool-bar" data-width="4.2%" style="width:0%;background:linear-gradient(90deg,#7c6af7,#0ea5e9)"></div>
+      </div>
+      <div class="tool-domains"><div class="domain-pip " style="background:#6366f1" title="Business Intelligence: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#8b5cf6" title="Data Analyst: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#0ea5e9" title="Data Engineering: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#10b981" title="Data Science: 0 offres (0.0%)"></div><div class="domain-pip " style="background:#f59e0b" title="Data Governance / Management: 0 offres (0.0%)"></div><div class="domain-pip has-data" style="background:#ec4899" title="Analytics Engineering: 1 offres (4.0%)"></div></div>
+      <span class="tool-count">1</span>
+      <span class="tool-pct">0.2%</span>
+    </div>
+    
+  </div>
+
+  <!-- Heatmap -->
+  <div class="section-header">
+    <div class="section-title"><span class="dot" style="background:#0ea5e9"></span>Heatmap outils × domaines</div>
+    <span style="font-size:0.75rem;color:var(--text2)">% d'offres par domaine</span>
+  </div>
+  <div class="heatmap-wrap">
+    
+    <table class="heatmap-table">
+      <thead><tr><th class="tool-col">Outil</th><th title="Business Intelligence">📊<br><small style="font-size:0.6rem">Business</small></th><th title="Data Analyst">🔍<br><small style="font-size:0.6rem">Data</small></th><th title="Data Engineering">⚙️<br><small style="font-size:0.6rem">Data</small></th><th title="Data Science">🤖<br><small style="font-size:0.6rem">Data</small></th><th title="Data Governance / Management">🛡️<br><small style="font-size:0.6rem">Data</small></th><th title="Analytics Engineering">🔧<br><small style="font-size:0.6rem">Analytics</small></th></tr></thead>
+      <tbody><tr><td class="heatmap-tool-name">Power BI</td><td class="heatmap-cell" style="background:rgba(99,102,241,0.50)" title="Business Intelligence · Power BI: 21.0%">21.0%</td><td class="heatmap-cell" style="background:rgba(139,92,246,0.17)" title="Data Analyst · Power BI: 1.4%">1.4%</td><td class="heatmap-cell" style="background:rgba(14,165,233,0.19)" title="Data Engineering · Power BI: 2.6%">2.6%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Power BI: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Power BI: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · Power BI: 0.0%"></td></tr><tr><td class="heatmap-tool-name">Python</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · Python: 0.0%"></td><td class="heatmap-cell" style="background:rgba(139,92,246,0.22)" title="Data Analyst · Python: 4.3%">4.3%</td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · Python: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(16,185,129,0.21)" title="Data Science · Python: 3.7%">3.7%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Python: 0.0%"></td><td class="heatmap-cell" style="background:rgba(236,72,153,0.28)" title="Analytics Engineering · Python: 8.0%">8.0%</td></tr><tr><td class="heatmap-tool-name">SQL</td><td class="heatmap-cell" style="background:rgba(99,102,241,0.18)" title="Business Intelligence · SQL: 2.0%">2.0%</td><td class="heatmap-cell" style="background:rgba(139,92,246,0.20)" title="Data Analyst · SQL: 2.9%">2.9%</td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · SQL: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · SQL: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · SQL: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · SQL: 0.0%"></td></tr><tr><td class="heatmap-tool-name">Azure</td><td class="heatmap-cell" style="background:rgba(99,102,241,0.18)" title="Business Intelligence · Azure: 2.0%">2.0%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Azure: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · Azure: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Azure: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Azure: 0.0%"></td><td class="heatmap-cell" style="background:rgba(236,72,153,0.22)" title="Analytics Engineering · Azure: 4.0%">4.0%</td></tr><tr><td class="heatmap-tool-name">Snowflake</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · Snowflake: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Snowflake: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.21)" title="Data Engineering · Snowflake: 3.9%">3.9%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Snowflake: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Snowflake: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · Snowflake: 0.0%"></td></tr><tr><td class="heatmap-tool-name">GCP</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · GCP: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · GCP: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · GCP: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(16,185,129,0.17)" title="Data Science · GCP: 1.2%">1.2%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · GCP: 0.0%"></td><td class="heatmap-cell" style="background:rgba(236,72,153,0.22)" title="Analytics Engineering · GCP: 4.0%">4.0%</td></tr><tr><td class="heatmap-tool-name">dbt</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · dbt: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · dbt: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.19)" title="Data Engineering · dbt: 2.6%">2.6%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · dbt: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · dbt: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · dbt: 0.0%"></td></tr><tr><td class="heatmap-tool-name">Java</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · Java: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Java: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · Java: 0.0%"></td><td class="heatmap-cell" style="background:rgba(16,185,129,0.17)" title="Data Science · Java: 1.2%">1.2%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Java: 0.0%"></td><td class="heatmap-cell" style="background:rgba(236,72,153,0.22)" title="Analytics Engineering · Java: 4.0%">4.0%</td></tr><tr><td class="heatmap-tool-name">Talend</td><td class="heatmap-cell" style="background:rgba(99,102,241,0.17)" title="Business Intelligence · Talend: 1.0%">1.0%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Talend: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · Talend: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Talend: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Talend: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · Talend: 0.0%"></td></tr><tr><td class="heatmap-tool-name">MicroStrategy</td><td class="heatmap-cell" style="background:rgba(99,102,241,0.17)" title="Business Intelligence · MicroStrategy: 1.0%">1.0%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · MicroStrategy: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · MicroStrategy: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · MicroStrategy: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · MicroStrategy: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · MicroStrategy: 0.0%"></td></tr><tr><td class="heatmap-tool-name">SAS</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · SAS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(139,92,246,0.17)" title="Data Analyst · SAS: 1.4%">1.4%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · SAS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · SAS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · SAS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · SAS: 0.0%"></td></tr><tr><td class="heatmap-tool-name">Databricks</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · Databricks: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Databricks: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · Databricks: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Databricks: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Databricks: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · Databricks: 0.0%"></td></tr><tr><td class="heatmap-tool-name">Spark</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · Spark: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · Spark: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · Spark: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · Spark: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · Spark: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · Spark: 0.0%"></td></tr><tr><td class="heatmap-tool-name">R</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · R: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · R: 0.0%"></td><td class="heatmap-cell" style="background:rgba(14,165,233,0.17)" title="Data Engineering · R: 1.3%">1.3%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Science · R: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · R: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · R: 0.0%"></td></tr><tr><td class="heatmap-tool-name">AWS</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Business Intelligence · AWS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Analyst · AWS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Engineering · AWS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(16,185,129,0.17)" title="Data Science · AWS: 1.2%">1.2%</td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Data Governance / Management · AWS: 0.0%"></td><td class="heatmap-cell" style="background:rgba(255,255,255,0.03)" title="Analytics Engineering · AWS: 0.0%"></td></tr></tbody>
+    </table>
+    
+  </div>
+
+  <!-- Domaines -->
+  <div class="section-header">
+    <div class="section-title"><span class="dot" style="background:#10b981"></span>Détail par domaine</div>
+  </div>
+  <div class="domains-grid" id="domainsGrid">
+    
+    <div class="domain-card" data-domain="bi" style="--dc:#6366f1">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Business Intelligence</div>
+          <div class="domain-count">100 offres analysées</div>
+        </div>
+        <span class="domain-emoji">📊</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Power BI</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="100%" style="width:0%;background:#6366f1"></div>
+          </div>
+          <span class="mini-pct">21.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">SQL</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="10%" style="width:0%;background:#6366f1"></div>
+          </div>
+          <span class="mini-pct">2.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Azure</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="10%" style="width:0%;background:#6366f1"></div>
+          </div>
+          <span class="mini-pct">2.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Talend</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="5%" style="width:0%;background:#6366f1"></div>
+          </div>
+          <span class="mini-pct">1.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">MicroStrategy</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="5%" style="width:0%;background:#6366f1"></div>
+          </div>
+          <span class="mini-pct">1.0%</span>
+        </div>
+        
+      <div class="villes-chips"><span class="ville-chip">Paris <strong>·15</strong></span><span class="ville-chip">Ville de Paris <strong>·10</strong></span><span class="ville-chip">Lyon <strong>·10</strong></span><span class="ville-chip">Île-de-France <strong>·8</strong></span><span class="ville-chip">Nantes <strong>·6</strong></span><span class="ville-chip">Bordeaux <strong>·4</strong></span></div>
+    </div>
+    
+    <div class="domain-card" data-domain="data_analyst" style="--dc:#8b5cf6">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Data Analyst</div>
+          <div class="domain-count">69 offres analysées</div>
+        </div>
+        <span class="domain-emoji">🔍</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Python</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="100%" style="width:0%;background:#8b5cf6"></div>
+          </div>
+          <span class="mini-pct">4.3%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">SQL</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="67%" style="width:0%;background:#8b5cf6"></div>
+          </div>
+          <span class="mini-pct">2.9%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Power BI</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#8b5cf6"></div>
+          </div>
+          <span class="mini-pct">1.4%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">SAS</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#8b5cf6"></div>
+          </div>
+          <span class="mini-pct">1.4%</span>
+        </div>
+        
+      <div class="villes-chips"><span class="ville-chip">Paris <strong>·21</strong></span><span class="ville-chip">Ville de Paris <strong>·9</strong></span><span class="ville-chip">France <strong>·4</strong></span><span class="ville-chip">Lille <strong>·4</strong></span><span class="ville-chip">Île-de-France <strong>·3</strong></span><span class="ville-chip">Nantes <strong>·2</strong></span></div>
+    </div>
+    
+    <div class="domain-card" data-domain="data_engineering" style="--dc:#0ea5e9">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Data Engineering</div>
+          <div class="domain-count">77 offres analysées</div>
+        </div>
+        <span class="domain-emoji">⚙️</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Snowflake</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="100%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">3.9%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">dbt</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="67%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">2.6%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Power BI</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="67%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">2.6%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Databricks</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">1.3%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Spark</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">1.3%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">R</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">1.3%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Python</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">1.3%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">SQL</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#0ea5e9"></div>
+          </div>
+          <span class="mini-pct">1.3%</span>
+        </div>
+        
+      <div class="villes-chips"><span class="ville-chip">Ville de Paris <strong>·16</strong></span><span class="ville-chip">Paris <strong>·13</strong></span><span class="ville-chip">Lille <strong>·4</strong></span><span class="ville-chip">France <strong>·4</strong></span><span class="ville-chip">Paris et périphérie <strong>·4</strong></span><span class="ville-chip">Île-de-France <strong>·4</strong></span></div>
+    </div>
+    
+    <div class="domain-card" data-domain="data_science" style="--dc:#10b981">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Data Science</div>
+          <div class="domain-count">81 offres analysées</div>
+        </div>
+        <span class="domain-emoji">🤖</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Python</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="100%" style="width:0%;background:#10b981"></div>
+          </div>
+          <span class="mini-pct">3.7%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">GCP</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#10b981"></div>
+          </div>
+          <span class="mini-pct">1.2%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Java</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#10b981"></div>
+          </div>
+          <span class="mini-pct">1.2%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">AWS</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="33%" style="width:0%;background:#10b981"></div>
+          </div>
+          <span class="mini-pct">1.2%</span>
+        </div>
+        
+      <div class="villes-chips"><span class="ville-chip">Paris <strong>·27</strong></span><span class="ville-chip">Ville de Paris <strong>·11</strong></span><span class="ville-chip">France <strong>·6</strong></span><span class="ville-chip">Nantes <strong>·4</strong></span><span class="ville-chip">Bordeaux <strong>·3</strong></span><span class="ville-chip">Île-de-France <strong>·3</strong></span></div>
+    </div>
+    
+    <div class="domain-card" data-domain="data_governance" style="--dc:#f59e0b">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Data Governance / Management</div>
+          <div class="domain-count">88 offres analysées</div>
+        </div>
+        <span class="domain-emoji">🛡️</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+      <div class="villes-chips"><span class="ville-chip">Ville de Paris <strong>·15</strong></span><span class="ville-chip">Paris <strong>·11</strong></span><span class="ville-chip">France <strong>·6</strong></span><span class="ville-chip">Lille <strong>·4</strong></span><span class="ville-chip">Île-de-France <strong>·4</strong></span><span class="ville-chip">Pantin <strong>·4</strong></span></div>
+    </div>
+    
+    <div class="domain-card" data-domain="analytics_engineer" style="--dc:#ec4899">
+      <div class="domain-header">
+        <div>
+          <div class="domain-label">Analytics Engineering</div>
+          <div class="domain-count">25 offres analysées</div>
+        </div>
+        <span class="domain-emoji">🔧</span>
+      </div>
+      <div class="mini-bar-label">Outils demandés</div>
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Python</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="100%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">8.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Java</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="50%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">4.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Scala</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="50%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">4.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Azure</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="50%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">4.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">Qlik</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="50%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">4.0%</span>
+        </div>
+        
+        <div class="mini-tool-row">
+          <span class="mini-tool-name">GCP</span>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" data-width="50%" style="width:0%;background:#ec4899"></div>
+          </div>
+          <span class="mini-pct">4.0%</span>
+        </div>
+        
+      <div class="villes-chips"><span class="ville-chip">Paris <strong>·7</strong></span><span class="ville-chip">Ville de Paris <strong>·5</strong></span><span class="ville-chip">France <strong>·2</strong></span><span class="ville-chip">Bordeaux <strong>·2</strong></span><span class="ville-chip">Nantes <strong>·1</strong></span><span class="ville-chip">Boulogne-Billancourt <strong>·1</strong></span></div>
+    </div>
+    
+  </div>
+
+  <!-- Exemples d'offres -->
+  <div class="section-header" id="exemplesHeader">
+    <div class="section-title"><span class="dot" style="background:#f59e0b"></span>Exemples d'offres récentes</div>
+  </div>
+  <div class="exemples-section" id="exemplesSection">
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#6366f1"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-analyst-power-bi-at-proxiad-4405692628?position=1&pageNum=0&refId=fEk9ywBEsYvfvJjsbjCxYA%3D%3D&trackingId=L%2FEYZU27ZGBI8taSecTlAw%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Analyst Power BI</a>
+        </div>
+        <div class="exemple-meta">
+          <span>📊 Business Intelligence</span>
+          
+          <span>📍 Aix-en-Provence</span>
+          <span>📅 2026-04-23</span>
+        </div>
+        <div class="exemple-outils"><span class="outil-tag">Power BI</span></div>
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#6366f1"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/business-intelligence-bi-developer-remote-at-joveo-ai-4407112647?position=2&pageNum=0&refId=fEk9ywBEsYvfvJjsbjCxYA%3D%3D&trackingId=ZVemUgRDCXN4gS3%2BcN0HHg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Business Intelligence (BI) Developer (Remote)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>📊 Business Intelligence</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-26</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#6366f1"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-analyst-power-bi-senior-f-h-at-act-on-data-4380951090?position=3&pageNum=0&refId=fEk9ywBEsYvfvJjsbjCxYA%3D%3D&trackingId=8IMkSzB2PR0E2TU1il6Law%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Analyst / Power BI Senior (F/H)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>📊 Business Intelligence</span>
+          
+          <span>📍 Neuilly-sur-Seine</span>
+          <span>📅 2026-04-17</span>
+        </div>
+        <div class="exemple-outils"><span class="outil-tag">Power BI</span></div>
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#6366f1"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/business-data-analyst-f-m-at-matchpoint-4403763380?position=4&pageNum=0&refId=fEk9ywBEsYvfvJjsbjCxYA%3D%3D&trackingId=CFfGUMA5jqSYQTCY342U1Q%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Business Data Analyst (F/M)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>📊 Business Intelligence</span>
+          
+          <span>📍 Ville de Paris</span>
+          <span>📅 2026-04-24</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#6366f1"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/consultant-bi-data-analyst-h-f-at-darwin-partners-4402291537?position=5&pageNum=0&refId=fEk9ywBEsYvfvJjsbjCxYA%3D%3D&trackingId=Pd5Sl%2BBHQFZatEi%2BTPZ2rA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Consultant BI / Data Analyst (H/F)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>📊 Business Intelligence</span>
+          
+          <span>📍 Annecy et périphérie</span>
+          <span>📅 2026-04-15</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#8b5cf6"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-analyst-h-f-at-younup-4404561639?position=1&pageNum=0&refId=OGkwNoZsMD8NlEeesfA%2BSQ%3D%3D&trackingId=8yCKOrOov56mjnqHMQAmWA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Analyst (H/F)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔍 Data Analyst</span>
+          
+          <span>📍 Nantes</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#8b5cf6"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/alternance-assistant-data-analyst-f-h-at-christian-dior-couture-4378802081?position=3&pageNum=0&refId=OGkwNoZsMD8NlEeesfA%2BSQ%3D%3D&trackingId=GRHDMmJgIBBCCgrs4vtTOA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">ALTERNANCE - Assistant Data Analyst F/H</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔍 Data Analyst</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-14</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#8b5cf6"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-analyst-at-homa-4403756792?position=4&pageNum=0&refId=OGkwNoZsMD8NlEeesfA%2BSQ%3D%3D&trackingId=PF3Nezq8QhyxT%2F2zG6o2hA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data analyst</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔍 Data Analyst</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-24</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#8b5cf6"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-analyst-en-stage-h-f-at-maison-de-l-emploi-et-de-la-formation-des-pays-voironnais-et-sud-gr%C3%A9sivaudan-4404822031?position=5&pageNum=0&refId=OGkwNoZsMD8NlEeesfA%2BSQ%3D%3D&trackingId=CMKAXq5D9XyluE%2B5HpQIQA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">DATA ANALYST EN STAGE H/F</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔍 Data Analyst</span>
+          
+          <span>📍 Voiron</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#8b5cf6"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/process-improvement-reporting-analyst-at-stellantis-4401951486?position=6&pageNum=0&refId=OGkwNoZsMD8NlEeesfA%2BSQ%3D%3D&trackingId=J6onEZW1YS7b0vz4K5p8Xg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Process Improvement & Reporting Analyst</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔍 Data Analyst</span>
+          
+          <span>📍 Poissy</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#0ea5e9"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/stage-fin-d-etudes-data-engineer-at-silae-4403929409?position=1&pageNum=0&refId=Azk8cWs2pDe2ek%2BONY66xQ%3D%3D&trackingId=d8W9Bs7JGMGZywSCsS9P7g%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Stage Fin d'Etudes - Data Engineer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>⚙️ Data Engineering</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#0ea5e9"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-engineer-at-cognite-4345975970?position=2&pageNum=0&refId=Azk8cWs2pDe2ek%2BONY66xQ%3D%3D&trackingId=NMB5dM%2BbSGT%2BTVyXyfWvQw%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Engineer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>⚙️ Data Engineering</span>
+          
+          <span>📍 Lille</span>
+          <span>📅 2026-04-09</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#0ea5e9"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-engineer-build-data-platform-h-f-at-urban-linker-4403938321?position=3&pageNum=0&refId=Azk8cWs2pDe2ek%2BONY66xQ%3D%3D&trackingId=xkbNrXQTAm%2F%2FQMux%2F%2F7Vtg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Engineer - Build & Data Platform (H/F)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>⚙️ Data Engineering</span>
+          
+          <span>📍 Ville de Paris</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#0ea5e9"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/junior-data-engineer-at-reply-4355214470?position=4&pageNum=0&refId=Azk8cWs2pDe2ek%2BONY66xQ%3D%3D&trackingId=B%2BhEmk12HVwhne9inyoXeA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Junior Data Engineer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>⚙️ Data Engineering</span>
+          
+          <span>📍 Ville de Paris</span>
+          <span>📅 2026-04-17</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#0ea5e9"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/graduate-data-engineer-at-joveo-ai-4406864481?position=6&pageNum=0&refId=Azk8cWs2pDe2ek%2BONY66xQ%3D%3D&trackingId=GMOS0YKo6u35akfmQYzKWQ%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Graduate Data Engineer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>⚙️ Data Engineering</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-25</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#10b981"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/head-of-ai-solutions-at-lvmh-4395240705?position=1&pageNum=0&refId=CYt15rOUZEAKkC0Ad0xfcw%3D%3D&trackingId=8HuFzTNlWlqV7mzhepKQvg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Head of AI Solutions</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🤖 Data Science</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-23</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#10b981"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-scientist-h-f-stage-6-mois-stage-de-fin-d-%C3%A9tudes-at-allphins-4403965699?position=4&pageNum=0&refId=CYt15rOUZEAKkC0Ad0xfcw%3D%3D&trackingId=pwvtGf4qnB4c%2FHzs0YvGTQ%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Scientist (H/F) - Stage 6 mois (stage de fin d'études)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🤖 Data Science</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#10b981"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/machine-learning-engineer-remote-at-joveo-ai-4407126307?position=5&pageNum=0&refId=CYt15rOUZEAKkC0Ad0xfcw%3D%3D&trackingId=yrmeCHdy5YbPvts%2F8pZW1w%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Machine Learning Engineer (Remote)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🤖 Data Science</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-26</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#10b981"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/ai-research-scientist-paris-at-lexsi-labs-4403965639?position=6&pageNum=0&refId=CYt15rOUZEAKkC0Ad0xfcw%3D%3D&trackingId=Yc6l6h0AFlJewYwaVVpZhg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">AI Research Scientist (Paris)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🤖 Data Science</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-21</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#10b981"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/senior-staff-research-scientist-x-f-m-at-doctolib-4343217877?position=8&pageNum=0&refId=CYt15rOUZEAKkC0Ad0xfcw%3D%3D&trackingId=ENspLqpnG4qoCmw46vvGNQ%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Senior Staff Research Scientist (x/f/m)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🤖 Data Science</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-19</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#f59e0b"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/hospital-health-data-governance-lead-at-alignerr-4406122186?position=1&pageNum=0&refId=dKvCvVJRExIV2v5Lgxb7uw%3D%3D&trackingId=KnDodwZYt0aT%2FK66qLX7RQ%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Hospital Health Data Governance Lead</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🛡️ Data Governance / Management</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-24</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#f59e0b"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/director-of-data-governance-at-deel-4401112277?position=2&pageNum=0&refId=dKvCvVJRExIV2v5Lgxb7uw%3D%3D&trackingId=FBjzdPFCHh%2FjCxbx6t5t0w%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Director of Data Governance</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🛡️ Data Governance / Management</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-14</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#f59e0b"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/consultant-e-senior-data-governance-expert-e-facilitateur-trice-%F0%9F%9A%80-at-in%C3%B6weeno-4403650382?position=3&pageNum=0&refId=dKvCvVJRExIV2v5Lgxb7uw%3D%3D&trackingId=QvhDNPwOQRcoS3pLySm0Aw%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Consultant(e) Senior Data Governance - Expert(e) & Facilitateur(trice) 🚀</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🛡️ Data Governance / Management</span>
+          
+          <span>📍 Nantes</span>
+          <span>📅 2026-04-20</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#f59e0b"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/global-data-governance-officer-at-axa-group-operations-4387415315?position=4&pageNum=0&refId=dKvCvVJRExIV2v5Lgxb7uw%3D%3D&trackingId=XhtDAmq1ccIO1%2Fqm2dp7ig%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Global Data Governance Officer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🛡️ Data Governance / Management</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-08</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#f59e0b"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/biotech-health-data-governance-lead-at-alignerr-4406119326?position=5&pageNum=0&refId=dKvCvVJRExIV2v5Lgxb7uw%3D%3D&trackingId=9t2sCYq%2F3d0IyYs%2BHEG%2F0g%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Biotech Health Data Governance Lead</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🛡️ Data Governance / Management</span>
+          
+          <span>📍 France</span>
+          <span>📅 2026-04-24</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#ec4899"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/data-engineer-bi-visualisation-h-f-at-nexton-4402137464?position=3&pageNum=0&refId=Tzrq7HgmXNuj4v0KjuKwfA%3D%3D&trackingId=yCQn4B%2FtitZJPKHr3K34hg%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Data Engineer BI & Visualisation H/F</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔧 Analytics Engineering</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-16</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#ec4899"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/lead-analytics-engineer-h-f-at-m13h-4402871646?position=11&pageNum=0&refId=Tzrq7HgmXNuj4v0KjuKwfA%3D%3D&trackingId=%2F7f%2BoK2TqKl3ygCT%2F8d5PQ%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Lead Analytics Engineer (H-F)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔧 Analytics Engineering</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-23</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#ec4899"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/analytics-engineer-at-station-f-4400746965?position=13&pageNum=0&refId=Tzrq7HgmXNuj4v0KjuKwfA%3D%3D&trackingId=pAlatpVHVt2RbtE9ngE4IA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">ANALYTICS ENGINEER</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔧 Analytics Engineering</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-14</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#ec4899"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/analytics-engineer-f-h-at-aubay-4077537567?position=19&pageNum=0&refId=Tzrq7HgmXNuj4v0KjuKwfA%3D%3D&trackingId=g5%2F9G4b9XMfcKjOVcs00nA%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Analytics Engineer (F/H)</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔧 Analytics Engineering</span>
+          
+          <span>📍 Ville de Paris</span>
+          <span>📅 2026-04-20</span>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="exemple-card">
+      <div class="exemple-dot" style="background:#ec4899"></div>
+      <div style="flex:1">
+        <div class="exemple-titre">
+          <a href="https://fr.linkedin.com/jobs/view/consultant-analytics-engineer-at-sia-4402272233?position=21&pageNum=0&refId=Tzrq7HgmXNuj4v0KjuKwfA%3D%3D&trackingId=oLpLq536yWWN%2FSGgWeXF2g%3D%3D" target="_blank" style="color:var(--text);text-decoration:none">Consultant - Analytics Engineer</a>
+        </div>
+        <div class="exemple-meta">
+          <span>🔧 Analytics Engineering</span>
+          
+          <span>📍 Paris</span>
+          <span>📅 2026-04-15</span>
+        </div>
+        
+      </div>
+    </div>
+    
+  </div>
+
+</main>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<footer class="footer">
+  <span>📊 Dashboard généré automatiquement depuis les offres LinkedIn Jobs · France</span>
+  <span>Source : <a href="https://www.linkedin.com/jobs/" target="_blank">linkedin.com/jobs</a> · Données à titre indicatif</span>
+</footer>
+
+<script>
+// ── Données JSON embarquées ──────────────────────────────────────────────────
+const DATA = {"top_global": [{"outil": "Power BI", "count": 24, "pct": 5.5, "par_domaine": {"bi": {"count": 21, "pct": 21.0}, "data_analyst": {"count": 1, "pct": 1.4}, "data_engineering": {"count": 2, "pct": 2.6}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Python", "count": 9, "pct": 2.0, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 3, "pct": 4.3}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 3, "pct": 3.7}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 2, "pct": 8.0}}}, {"outil": "SQL", "count": 5, "pct": 1.1, "par_domaine": {"bi": {"count": 2, "pct": 2.0}, "data_analyst": {"count": 2, "pct": 2.9}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Azure", "count": 3, "pct": 0.7, "par_domaine": {"bi": {"count": 2, "pct": 2.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 1, "pct": 4.0}}}, {"outil": "Snowflake", "count": 3, "pct": 0.7, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 3, "pct": 3.9}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "GCP", "count": 3, "pct": 0.7, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 1, "pct": 1.2}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 1, "pct": 4.0}}}, {"outil": "dbt", "count": 2, "pct": 0.5, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 2, "pct": 2.6}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Java", "count": 2, "pct": 0.5, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 1, "pct": 1.2}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 1, "pct": 4.0}}}, {"outil": "Talend", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 1, "pct": 1.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "MicroStrategy", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 1, "pct": 1.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "SAS", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 1, "pct": 1.4}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Databricks", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Spark", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "R", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 1, "pct": 1.3}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "AWS", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 1, "pct": 1.2}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 0, "pct": 0.0}}}, {"outil": "Scala", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 1, "pct": 4.0}}}, {"outil": "Qlik", "count": 1, "pct": 0.2, "par_domaine": {"bi": {"count": 0, "pct": 0.0}, "data_analyst": {"count": 0, "pct": 0.0}, "data_engineering": {"count": 0, "pct": 0.0}, "data_science": {"count": 0, "pct": 0.0}, "data_governance": {"count": 0, "pct": 0.0}, "analytics_engineer": {"count": 1, "pct": 4.0}}}], "stats_domaines": {"bi": {"nb_offres": 100, "top_outils": [{"outil": "Power BI", "count": 21, "pct": 21.0}, {"outil": "SQL", "count": 2, "pct": 2.0}, {"outil": "Azure", "count": 2, "pct": 2.0}, {"outil": "Talend", "count": 1, "pct": 1.0}, {"outil": "MicroStrategy", "count": 1, "pct": 1.0}], "top_villes": [{"ville": "Paris", "count": 15}, {"ville": "Ville de Paris", "count": 10}, {"ville": "Lyon", "count": 10}, {"ville": "Île-de-France", "count": 8}, {"ville": "Nantes", "count": 6}, {"ville": "Bordeaux", "count": 4}, {"ville": "Toulouse", "count": 4}, {"ville": "Neuilly-sur-Seine", "count": 3}]}, "data_analyst": {"nb_offres": 69, "top_outils": [{"outil": "Python", "count": 3, "pct": 4.3}, {"outil": "SQL", "count": 2, "pct": 2.9}, {"outil": "Power BI", "count": 1, "pct": 1.4}, {"outil": "SAS", "count": 1, "pct": 1.4}], "top_villes": [{"ville": "Paris", "count": 21}, {"ville": "Ville de Paris", "count": 9}, {"ville": "France", "count": 4}, {"ville": "Lille", "count": 4}, {"ville": "Île-de-France", "count": 3}, {"ville": "Nantes", "count": 2}, {"ville": "Courbevoie", "count": 2}, {"ville": "Paris et périphérie", "count": 2}]}, "data_engineering": {"nb_offres": 77, "top_outils": [{"outil": "Snowflake", "count": 3, "pct": 3.9}, {"outil": "dbt", "count": 2, "pct": 2.6}, {"outil": "Power BI", "count": 2, "pct": 2.6}, {"outil": "Databricks", "count": 1, "pct": 1.3}, {"outil": "Spark", "count": 1, "pct": 1.3}, {"outil": "R", "count": 1, "pct": 1.3}, {"outil": "Python", "count": 1, "pct": 1.3}, {"outil": "SQL", "count": 1, "pct": 1.3}, {"outil": "GCP", "count": 1, "pct": 1.3}], "top_villes": [{"ville": "Ville de Paris", "count": 16}, {"ville": "Paris", "count": 13}, {"ville": "Lille", "count": 4}, {"ville": "France", "count": 4}, {"ville": "Paris et périphérie", "count": 4}, {"ville": "Île-de-France", "count": 4}, {"ville": "Saint-Ouen", "count": 3}, {"ville": "Lille et périphérie", "count": 3}]}, "data_science": {"nb_offres": 81, "top_outils": [{"outil": "Python", "count": 3, "pct": 3.7}, {"outil": "GCP", "count": 1, "pct": 1.2}, {"outil": "Java", "count": 1, "pct": 1.2}, {"outil": "AWS", "count": 1, "pct": 1.2}], "top_villes": [{"ville": "Paris", "count": 27}, {"ville": "Ville de Paris", "count": 11}, {"ville": "France", "count": 6}, {"ville": "Nantes", "count": 4}, {"ville": "Bordeaux", "count": 3}, {"ville": "Île-de-France", "count": 3}, {"ville": "Paris et périphérie", "count": 3}, {"ville": "Niort", "count": 2}]}, "data_governance": {"nb_offres": 88, "top_outils": [], "top_villes": [{"ville": "Ville de Paris", "count": 15}, {"ville": "Paris", "count": 11}, {"ville": "France", "count": 6}, {"ville": "Lille", "count": 4}, {"ville": "Île-de-France", "count": 4}, {"ville": "Pantin", "count": 4}, {"ville": "Nantes", "count": 3}, {"ville": "Neuilly-sur-Seine", "count": 3}]}, "analytics_engineer": {"nb_offres": 25, "top_outils": [{"outil": "Python", "count": 2, "pct": 8.0}, {"outil": "Java", "count": 1, "pct": 4.0}, {"outil": "Scala", "count": 1, "pct": 4.0}, {"outil": "Azure", "count": 1, "pct": 4.0}, {"outil": "Qlik", "count": 1, "pct": 4.0}, {"outil": "GCP", "count": 1, "pct": 4.0}], "top_villes": [{"ville": "Paris", "count": 7}, {"ville": "Ville de Paris", "count": 5}, {"ville": "France", "count": 2}, {"ville": "Bordeaux", "count": 2}, {"ville": "Nantes", "count": 1}, {"ville": "Boulogne-Billancourt", "count": 1}, {"ville": "Niort", "count": 1}, {"ville": "Lormont", "count": 1}]}}, "domaines_config": [{"id": "bi", "label": "Business Intelligence", "emoji": "📊", "couleur": "#6366f1"}, {"id": "data_analyst", "label": "Data Analyst", "emoji": "🔍", "couleur": "#8b5cf6"}, {"id": "data_engineering", "label": "Data Engineering", "emoji": "⚙️", "couleur": "#0ea5e9"}, {"id": "data_science", "label": "Data Science", "emoji": "🤖", "couleur": "#10b981"}, {"id": "data_governance", "label": "Data Governance / Management", "emoji": "🛡️", "couleur": "#f59e0b"}, {"id": "analytics_engineer", "label": "Analytics Engineering", "emoji": "🔧", "couleur": "#ec4899"}]};
+
+// ── Filtres ──────────────────────────────────────────────────────────────────
+let activeDomain = 'all';
+let activeTopN = 20;
+
+function filterDomain(domainId, btn) {
+  activeDomain = domainId;
+  // Mettre à jour les boutons
+  document.querySelectorAll('#filtersBar .filter-btn:not([id^="top"])').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Cartes domaines
+  document.querySelectorAll('.domain-card').forEach(card => {
+    if (domainId === 'all' || card.dataset.domain === domainId) {
+      card.classList.remove('hidden');
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+
+  // Outils globaux : recalculer avec les données du domaine sélectionné
+  updateToolsDisplay();
+
+  // KPI : mettre à jour
+  updateKPIs();
+}
+
+function filterTopN(n, btn) {
+  activeTopN = n;
+  document.querySelectorAll('[id^="topBtn"]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateToolsDisplay();
+}
+
+function updateToolsDisplay() {
+  const rows = document.querySelectorAll('.tool-row');
+  let shown = 0;
+  rows.forEach((row, i) => {
+    const domainOk = activeDomain === 'all' ||
+      (DATA.top_global[i] && DATA.top_global[i].par_domaine[activeDomain] !== undefined);
+    const rankOk = shown < activeTopN;
+    if (domainOk && rankOk) {
+      row.classList.remove('hidden');
+
+      // Mettre à jour la barre selon le domaine sélectionné
+      const bar = row.querySelector('.tool-bar');
+      const pctEl = row.querySelector('.tool-pct');
+      const countEl = row.querySelector('.tool-count');
+
+      if (activeDomain === 'all') {
+        const tool = DATA.top_global[i];
+        bar.style.width = tool.pct + '%';
+        pctEl.textContent = tool.pct + '%';
+        countEl.textContent = tool.count;
+      } else {
+        const tool = DATA.top_global[i];
+        const pd = tool.par_domaine[activeDomain];
+        if (pd) {
+          const maxPct = Math.max(...DATA.top_global.map(t => (t.par_domaine[activeDomain]||{pct:0}).pct));
+          bar.style.width = (maxPct > 0 ? pd.pct / maxPct * 100 : 0) + '%';
+          pctEl.textContent = pd.pct + '%';
+          countEl.textContent = pd.count;
+        }
+      }
+      shown++;
+    } else {
+      row.classList.add('hidden');
+    }
+  });
+}
+
+function updateKPIs() {
+  if (activeDomain === 'all') return;
+  const stats = DATA.stats_domaines[activeDomain];
+  if (!stats) return;
+  // On pourrait mettre à jour les KPI ici si besoin
+}
+
+// ── Show more outils ─────────────────────────────────────────────────────────
+function showMoreTools() {
+  filterTopN(DATA.top_global.length, {classList: {add: ()=>{}, remove: ()=>{}}, id: ''});
+  const btn = document.getElementById('showMoreToolsBtn');
+  if (btn) btn.style.display = 'none';
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateToolsDisplay();
+
+  // Animation des barres après chargement
+  setTimeout(() => {
+    document.querySelectorAll('.tool-bar, .mini-bar').forEach(bar => {
+      const target = bar.dataset.width;
+      if (target) bar.style.width = target;
+    });
+  }, 100);
+});
+</script>
+</body>
+</html>

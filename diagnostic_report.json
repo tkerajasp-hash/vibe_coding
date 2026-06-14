@@ -1,0 +1,362 @@
+{
+  "hellowork": {
+    "url": "https://www.hellowork.com/fr-fr/emploi/recherche.html?k=data+analyst&l=France",
+    "title": "Recherche Offres d'emploi en France | Hellowork",
+    "card_candidates": [],
+    "salary_candidates": [
+      {
+        "text": "22 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "43 000 - 48 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "35 000 - 40 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "50 000 - 55 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "45 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "43 000 - 45 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "52 000 - 57 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "50 000 - 52 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "50 000 - 65 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "40 000 - 49 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "33 000 - 43 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "42 000 - 48 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "42 000 - 47 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "450 - 530 € / jour",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "39 000 - 46 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "45 000 - 50 000 € / an",
+        "selector": "div[class*='tw-readonly']",
+        "class": "tw-readonly tw-tag-secondary-s tw-typo-s-bold tw-w-fit tw-border-0",
+        "parent_tag": "div"
+      },
+      {
+        "text": "Estimation salaire brut 35h/sem.",
+        "selector": "p[class*='tw-typo-xs']",
+        "class": "tw-typo-xs sm:tw-typo-s tw-text-grey-500",
+        "parent_tag": "p"
+      },
+      {
+        "text": "0 €",
+        "selector": "output",
+        "class": "",
+        "parent_tag": "output"
+      },
+      {
+        "text": "0 €",
+        "selector": "output",
+        "class": "",
+        "parent_tag": "output"
+      },
+      {
+        "text": "0,00 €",
+        "selector": "output",
+        "class": "",
+        "parent_tag": "output"
+      },
+      {
+        "text": "Afficher uniquement les offres avec un salaire renseigné",
+        "selector": "label[class*='tw-typo-long-m']",
+        "class": "tw-typo-long-m sm:tw-mr-4 tw-w-2/3 sm:tw-w-fit hover:tw-cursor-pointer",
+        "parent_tag": "label"
+      }
+    ]
+  },
+  "linkedin": {
+    "url": "https://www.linkedin.com/jobs/search/?currentJobId=4403206240&keywords=data%20analyst&location=France",
+    "title": "(28) Offres d’emploi pour data analyst (France) | LinkedIn",
+    "card_candidates": [
+      {
+        "selector": "div.global-nav__search.global-nav__search--jobs",
+        "count": 1,
+        "class": "global-nav__search global-nav__search--jobs",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.scaffold-layout.scaffold-layout--breakpoint-xl",
+        "count": 1,
+        "class": "scaffold-layout scaffold-layout--breakpoint-xl scaffold-layout--list-detail scaf",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "section.search-filters-bar--jobs-search.relative",
+        "count": 1,
+        "class": "search-filters-bar--jobs-search relative p0",
+        "tag": "section",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-results-list__title-heading.truncate",
+        "count": 1,
+        "class": "jobs-search-results-list__title-heading truncate jobs-search-results-list__text",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-results-list__subtitle",
+        "count": 1,
+        "class": "jobs-search-results-list__subtitle",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-create-alert__wrapper",
+        "count": 1,
+        "class": "jobs-search-create-alert__wrapper",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-create-alert__artdeco-toggle.jobs-search-create-alert__artdeco-toggle-text",
+        "count": 1,
+        "class": "jobs-search-create-alert__artdeco-toggle jobs-search-create-alert__artdeco-toggl",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div[data-job-id]",
+        "count": 7,
+        "class": "display-flex job-card-container relative job-card-list job-card-container--click",
+        "tag": "div",
+        "data_attrs": [
+          "data-job-id"
+        ]
+      },
+      {
+        "selector": "div.job-card-list__entity-lockup.artdeco-entity-lockup",
+        "count": 7,
+        "class": "job-card-list__entity-lockup artdeco-entity-lockup artdeco-entity-lockup--size-4",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.job-card-list__logo.artdeco-entity-lockup__image",
+        "count": 7,
+        "class": "job-card-list__logo artdeco-entity-lockup__image artdeco-entity-lockup__image--t",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.ivm-image-view-model.job-card-list__logo-ivm",
+        "count": 7,
+        "class": "ivm-image-view-model job-card-list__logo-ivm",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.job-card-list__insight",
+        "count": 7,
+        "class": "job-card-list__insight",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.job-card-container__job-insight-text",
+        "count": 7,
+        "class": "job-card-container__job-insight-text",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "li.job-card-container__footer-item.job-card-container__footer-job-state",
+        "count": 1,
+        "class": "job-card-container__footer-item job-card-container__footer-job-state t-bold",
+        "tag": "li",
+        "data_attrs": []
+      },
+      {
+        "selector": "li.job-card-container__footer-item.inline-flex",
+        "count": 7,
+        "class": "job-card-container__footer-item inline-flex align-items-center",
+        "tag": "li",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.job-card-list__actions-container",
+        "count": 7,
+        "class": "job-card-list__actions-container",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.artdeco-dropdown.artdeco-dropdown--placement-bottom",
+        "count": 9,
+        "class": "artdeco-dropdown artdeco-dropdown--placement-bottom artdeco-dropdown--justificat",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.artdeco-dropdown__content.artdeco-dropdown--is-dropdown-element",
+        "count": 9,
+        "class": "artdeco-dropdown__content artdeco-dropdown--is-dropdown-element artdeco-dropdown",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "li.job-card-container__footer-item",
+        "count": 9,
+        "class": "job-card-container__footer-item",
+        "tag": "li",
+        "data_attrs": []
+      },
+      {
+        "selector": "li.xHVawYORoaIkDnnIbMEtxBbTEbCKXFsAcums.job-card-container__footer-item",
+        "count": 1,
+        "class": "xHVawYORoaIkDnnIbMEtxBbTEbCKXFsAcums job-card-container__footer-item inline-flex",
+        "tag": "li",
+        "data_attrs": []
+      },
+      {
+        "selector": "li[data-occludable-job-id]",
+        "count": 25,
+        "class": "ember-view jobs-search-results__job-card-search--generic-occludable-area iEcmlju",
+        "tag": "li",
+        "data_attrs": [
+          "data-occludable-job-id"
+        ]
+      },
+      {
+        "selector": "div.jobs-list-feedback.jobs-list-feedback--background-transparent",
+        "count": 1,
+        "class": "jobs-list-feedback jobs-list-feedback--background-transparent pr3",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-list-feedback--fixed-width",
+        "count": 1,
+        "class": "jobs-list-feedback--fixed-width",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div",
+        "count": 300,
+        "class": "",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-pagination.jobs-search-results-list__pagination",
+        "count": 1,
+        "class": "jobs-search-pagination jobs-search-results-list__pagination p4",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search-pagination__spacer",
+        "count": 1,
+        "class": "jobs-search-pagination__spacer",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "li.jobs-search-pagination__indicator",
+        "count": 4,
+        "class": "jobs-search-pagination__indicator",
+        "tag": "li",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.scaffold-layout__detail.overflow-x-hidden",
+        "count": 1,
+        "class": "scaffold-layout__detail overflow-x-hidden jobs-search__job-details",
+        "tag": "div",
+        "data_attrs": []
+      },
+      {
+        "selector": "div.jobs-search__job-details--wrapper",
+        "count": 1,
+        "class": "jobs-search__job-details--wrapper",
+        "tag": "div",
+        "data_attrs": []
+      }
+    ],
+    "salary_candidates": [
+      {
+        "text": "Essayer Premium pour 0 €",
+        "selector": "span[class*='global-nav__primary-link--no-icon']",
+        "class": "global-nav__primary-link--no-icon",
+        "parent_tag": "span"
+      },
+      {
+        "text": "22 €K/an",
+        "selector": "span",
+        "class": "",
+        "parent_tag": "span"
+      }
+    ]
+  }
+}

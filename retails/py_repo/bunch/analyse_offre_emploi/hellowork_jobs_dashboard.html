@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HelloWork Jobs Dashboard</title>
+  <style>
+    :root {
+      --bg:#0f172a;
+      --bg2:#111827;
+      --bg3:#1f2937;
+      --text:#e5eefb;
+      --muted:#94a3b8;
+      --line:#334155;
+      --accent:#22c55e;
+      --accent2:#38bdf8;
+      --accent3:#f59e0b;
+      --danger:#fb7185;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #15314c, var(--bg) 35%), linear-gradient(180deg, var(--bg), #020617);
+      color:var(--text);
+    }
+    .wrap { max-width: 1500px; margin: 0 auto; padding: 28px; }
+    .hero {
+      display:grid;
+      grid-template-columns: 2fr 1fr;
+      gap:20px;
+      margin-bottom:22px;
+    }
+    .panel {
+      background: rgba(17,24,39,0.86);
+      border:1px solid rgba(148,163,184,0.18);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.24);
+    }
+    h1,h2,h3 { margin:0; }
+    h1 { font-size: 2.2rem; margin-bottom: 10px; }
+    .subtitle { color: var(--muted); max-width: 70ch; line-height: 1.5; }
+    .meta { display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px; }
+    .chip {
+      display:inline-flex; align-items:center; gap:8px;
+      border:1px solid rgba(148,163,184,0.18);
+      background: rgba(15,23,42,0.55);
+      border-radius:999px; padding:8px 12px; color:var(--muted); font-size:0.9rem;
+    }
+    .kpis {
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:16px; margin: 18px 0 26px;
+    }
+    .kpi { background: var(--bg2); border:1px solid var(--line); border-radius: 18px; padding: 18px; }
+    .kpi .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 8px; }
+    .kpi .value { font-size: 1.9rem; font-weight: 700; }
+    .kpi .sub { color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
+    .grid-2 { display:grid; grid-template-columns: 1.1fr 0.9fr; gap:20px; margin-bottom:20px; }
+    .grid-3 { display:grid; grid-template-columns: repeat(3, 1fr); gap:20px; margin-bottom:20px; }
+    .domain-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:16px; }
+    .domain-card { background: linear-gradient(180deg, rgba(30,41,59,0.9), rgba(15,23,42,0.9)); border:1px solid var(--line); border-radius:18px; padding:18px; }
+    .domain-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .domain-head span { color:var(--accent2); font-weight:600; }
+    .domain-metrics { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; }
+    .domain-metrics div { background: rgba(2,6,23,0.55); border-radius:14px; padding:12px; }
+    .domain-metrics strong { display:block; font-size:1.1rem; margin-bottom:4px; }
+    .domain-metrics span, .muted { color: var(--muted); font-size:0.88rem; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:10px 12px; border-bottom:1px solid rgba(148,163,184,0.12); text-align:left; vertical-align:top; }
+    th { color:#cbd5e1; font-size:0.82rem; text-transform:uppercase; letter-spacing:0.05em; }
+    td { font-size:0.95rem; }
+    a { color:#7dd3fc; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+    .legend { color:var(--muted); font-size:0.9rem; }
+    .chart { height:280px; display:flex; align-items:flex-end; gap:8px; padding-top:18px; }
+    .bar-wrap { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; }
+    .bar {
+      width:100%; border-radius:12px 12px 4px 4px; position:relative;
+      background: linear-gradient(180deg, var(--accent2), #0ea5e9);
+      min-height:4px;
+    }
+    .bar.domain { background: linear-gradient(180deg, var(--accent), #16a34a); }
+    .bar-label, .bar-value {
+      font-size:0.78rem; color:var(--muted); text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .bar-value { color:#dbeafe; font-weight:600; }
+    .heat-cell {
+      position:relative; background:#0b1220; border-radius:999px; height:28px;
+      overflow:hidden; border:1px solid rgba(148,163,184,0.15);
+    }
+    .heat-fill {
+      position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg, var(--accent3), var(--danger));
+    }
+    .heat-cell span {
+      position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+      height:100%; font-size:0.85rem;
+    }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .toolbar input, .toolbar select {
+      background:#0b1220; color:var(--text); border:1px solid var(--line); border-radius:12px;
+      padding:10px 12px; min-width:180px;
+    }
+    .toolbar button {
+      background:linear-gradient(180deg, #1d4ed8, #1e40af);
+      color:white; border:none; border-radius:12px; padding:10px 14px; cursor:pointer;
+      font-weight:600;
+    }
+    .toolbar button.secondary {
+      background:#1f2937;
+      border:1px solid var(--line);
+      color:var(--text);
+    }
+    .scroll { max-height:460px; overflow:auto; }
+    .footer { color:var(--muted); font-size:0.88rem; margin-top:18px; }
+    .sort-hint { cursor:pointer; user-select:none; }
+    .stats-line { color:var(--muted); font-size:0.9rem; margin-bottom:10px; }
+    @media (max-width: 1100px) {
+      .hero, .grid-2, .grid-3 { grid-template-columns:1fr; }
+      .kpis { grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width: 700px) {
+      .wrap { padding:16px; }
+      .kpis { grid-template-columns:1fr; }
+      .domain-metrics { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="panel">
+        <h1>Dashboard HelloWork Data & BI</h1>
+        <p class="subtitle">Vue consolidée des offres HelloWork pour comparer les métiers Data/BI, les compétences attendues, la structure du marché, la présence du télétravail et les signaux de rémunération.</p>
+        <div class="meta">
+          <span class="chip">Source: HelloWork</span>
+          <span class="chip">Mise à jour: 05/05/2026 à 09:17</span>
+          <span class="chip">Période observée: 09/04/2026 → 05/05/2026</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title">
+          <h2>Lecture rapide</h2>
+        </div>
+        <p class="legend">Ce dashboard est autonome: tu peux l’ouvrir localement, le partager, et le régénérer après un nouveau scraping ou depuis le cache.</p>
+      </div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><div class="label">Offres totales</div><div class="value">227</div><div class="sub">5 domaines actifs</div></div>
+      <div class="kpi"><div class="label">Salaire renseigné</div><div class="value">0.0%</div><div class="sub">médiane annualisée: n/a</div></div>
+      <div class="kpi"><div class="label">Télétravail renseigné</div><div class="value">0.0%</div><div class="sub">part des offres avec mention télétravail</div></div>
+      <div class="kpi"><div class="label">Top outil</div><div class="value">R</div><div class="sub">82.8% des offres</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>Domaines</h2>
+        <span class="legend">Volume, télétravail, salaire et signaux principaux</span>
+      </div>
+      <div class="toolbar">
+        <select id="globalDomainFilter">
+          <option value="">Tous les domaines</option>
+        </select>
+      </div>
+      <div class="domain-grid">
+        
+            <article class="domain-card" data-domain="Business Intelligence">
+              <div class="domain-head">
+                <h3>📊 Business Intelligence</h3>
+                <span>68 offres</span>
+              </div>
+              <div class="domain-metrics">
+                <div><strong>0.0%</strong><span>avec télétravail</span></div>
+                <div><strong>n/a</strong><span>salaire médian annualisé</span></div>
+                <div><strong>0</strong><span>offres avec salaire</span></div>
+              </div>
+              <p class="muted">Top outils: R, Power BI, SQL</p>
+            </article>
+            
+            <article class="domain-card" data-domain="Data Analyst">
+              <div class="domain-head">
+                <h3>🔍 Data Analyst</h3>
+                <span>40 offres</span>
+              </div>
+              <div class="domain-metrics">
+                <div><strong>0.0%</strong><span>avec télétravail</span></div>
+                <div><strong>n/a</strong><span>salaire médian annualisé</span></div>
+                <div><strong>0</strong><span>offres avec salaire</span></div>
+              </div>
+              <p class="muted">Top outils: R, Power BI, SQL</p>
+            </article>
+            
+            <article class="domain-card" data-domain="Data Engineering">
+              <div class="domain-head">
+                <h3>⚙️ Data Engineering</h3>
+                <span>39 offres</span>
+              </div>
+              <div class="domain-metrics">
+                <div><strong>0.0%</strong><span>avec télétravail</span></div>
+                <div><strong>n/a</strong><span>salaire médian annualisé</span></div>
+                <div><strong>0</strong><span>offres avec salaire</span></div>
+              </div>
+              <p class="muted">Top outils: R, SQL, Python</p>
+            </article>
+            
+            <article class="domain-card" data-domain="Data Science">
+              <div class="domain-head">
+                <h3>🤖 Data Science</h3>
+                <span>40 offres</span>
+              </div>
+              <div class="domain-metrics">
+                <div><strong>0.0%</strong><span>avec télétravail</span></div>
+                <div><strong>n/a</strong><span>salaire médian annualisé</span></div>
+                <div><strong>0</strong><span>offres avec salaire</span></div>
+              </div>
+              <p class="muted">Top outils: R, Python, SQL</p>
+            </article>
+            
+            <article class="domain-card" data-domain="Data Project Manager">
+              <div class="domain-head">
+                <h3>📋 Data Project Manager</h3>
+                <span>40 offres</span>
+              </div>
+              <div class="domain-metrics">
+                <div><strong>0.0%</strong><span>avec télétravail</span></div>
+                <div><strong>n/a</strong><span>salaire médian annualisé</span></div>
+                <div><strong>0</strong><span>offres avec salaire</span></div>
+              </div>
+              <p class="muted">Top outils: R, SQL, Excel</p>
+            </article>
+            
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="section-title"><h2>Top outils</h2><span class="legend">compétences les plus souvent citées</span></div>
+        <div class="toolbar">
+          <select id="toolsSortFilter">
+            <option value="count_desc">Tri outils: occurrences décroissantes</option>
+            <option value="count_asc">Occurrences croissantes</option>
+            <option value="name_asc">Nom A → Z</option>
+            <option value="name_desc">Nom Z → A</option>
+            <option value="pct_desc">Part décroissante</option>
+            <option value="pct_asc">Part croissante</option>
+          </select>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>#</th><th>Outil</th><th>Offres</th><th>Part</th></tr></thead>
+            <tbody id="toolsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Volumes par domaine</h2><span class="legend">comparaison des segments</span></div>
+        <div id="domainChart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="panel">
+        <div class="section-title"><h2>Contrats</h2><span class="legend">répartition globale</span></div>
+        <table><thead><tr><th>Contrat</th><th>Offres</th><th>Part</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Séniorité</h2><span class="legend">détectée depuis les libellés</span></div>
+        <table><thead><tr><th>Niveau</th><th>Offres</th><th>Part</th></tr></thead><tbody><tr><td>senior</td><td>115</td><td>50.7%</td></tr><tr><td>intermediaire</td><td>84</td><td>37.0%</td></tr><tr><td>junior</td><td>28</td><td>12.3%</td></tr></tbody></table>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Études</h2><span class="legend">niveaux les plus cités</span></div>
+        <table><thead><tr><th>Niveau</th><th>Offres</th></tr></thead><tbody><tr><td>Alternance -Assistant Manager Gestion &amp; Finance- Bac +4-5 H/F</td><td>1</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="section-title"><h2>Publications dans le temps</h2><span class="legend">tendance visible selon les dates présentes</span></div>
+        <div id="timelineChart" class="chart"></div>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Expérience</h2><span class="legend">mentions d’expérience extraites</span></div>
+        <div class="scroll">
+          <table><thead><tr><th>Expérience</th><th>Offres</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="section-title"><h2>Heatmap outils × domaines</h2><span class="legend">présence relative des outils majeurs par domaine</span></div>
+        <div class="scroll">
+          <table><thead><tr><th>Domaine</th><th>Outil</th><th>Couverture</th></tr></thead><tbody>
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>R</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:82.4%; opacity:0.9440000000000001"></div>
+                      <span>82.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>SQL</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:33.8%; opacity:0.45799999999999996"></div>
+                      <span>33.8%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Python</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:17.6%; opacity:0.29600000000000004"></div>
+                      <span>17.6%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Power BI</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:35.3%; opacity:0.473"></div>
+                      <span>35.3%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Tableau</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:13.2%; opacity:0.252"></div>
+                      <span>13.2%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Excel</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.3%; opacity:0.223"></div>
+                      <span>10.3%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Azure</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.4%; opacity:0.194"></div>
+                      <span>7.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Snowflake</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:8.8%; opacity:0.20800000000000002"></div>
+                      <span>8.8%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>GCP</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Agile</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.9%; opacity:0.179"></div>
+                      <span>5.9%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Databricks</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>AWS</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>BigQuery</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>dbt</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td>Airflow</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>R</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:92.5%; opacity:0.95"></div>
+                      <span>92.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>SQL</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:50.0%; opacity:0.62"></div>
+                      <span>50.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Python</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:37.5%; opacity:0.495"></div>
+                      <span>37.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Power BI</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:55.0%; opacity:0.67"></div>
+                      <span>55.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Tableau</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:32.5%; opacity:0.445"></div>
+                      <span>32.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Excel</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:37.5%; opacity:0.495"></div>
+                      <span>37.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Azure</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.0%; opacity:0.22"></div>
+                      <span>10.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Snowflake</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>GCP</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.0%; opacity:0.22"></div>
+                      <span>10.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Agile</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Databricks</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.5%; opacity:0.195"></div>
+                      <span>7.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>AWS</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>BigQuery</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.0%; opacity:0.22"></div>
+                      <span>10.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>dbt</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td>Airflow</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.0%; opacity:0.16999999999999998"></div>
+                      <span>5.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>R</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:76.9%; opacity:0.889"></div>
+                      <span>76.9%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>SQL</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:56.4%; opacity:0.6839999999999999"></div>
+                      <span>56.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Python</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:46.2%; opacity:0.5820000000000001"></div>
+                      <span>46.2%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Power BI</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:15.4%; opacity:0.274"></div>
+                      <span>15.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Tableau</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Excel</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Azure</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:33.3%; opacity:0.45299999999999996"></div>
+                      <span>33.3%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Snowflake</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:28.2%; opacity:0.40199999999999997"></div>
+                      <span>28.2%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>GCP</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:12.8%; opacity:0.248"></div>
+                      <span>12.8%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Agile</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:15.4%; opacity:0.274"></div>
+                      <span>15.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Databricks</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:17.9%; opacity:0.299"></div>
+                      <span>17.9%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>AWS</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:20.5%; opacity:0.32499999999999996"></div>
+                      <span>20.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>BigQuery</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:15.4%; opacity:0.274"></div>
+                      <span>15.4%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>dbt</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:25.6%; opacity:0.376"></div>
+                      <span>25.6%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td>Airflow</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:17.9%; opacity:0.299"></div>
+                      <span>17.9%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>R</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:82.5%; opacity:0.945"></div>
+                      <span>82.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>SQL</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:25.0%; opacity:0.37"></div>
+                      <span>25.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Python</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:35.0%; opacity:0.47"></div>
+                      <span>35.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Power BI</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Tableau</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Excel</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Azure</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Snowflake</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.5%; opacity:0.195"></div>
+                      <span>7.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>GCP</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:20.0%; opacity:0.32"></div>
+                      <span>20.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Agile</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Databricks</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.0%; opacity:0.22"></div>
+                      <span>10.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>AWS</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:12.5%; opacity:0.245"></div>
+                      <span>12.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>BigQuery</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>dbt</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td>Airflow</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:10.0%; opacity:0.22"></div>
+                      <span>10.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>R</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:80.0%; opacity:0.92"></div>
+                      <span>80.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>SQL</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:12.5%; opacity:0.245"></div>
+                      <span>12.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Python</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.0%; opacity:0.16999999999999998"></div>
+                      <span>5.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Power BI</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.0%; opacity:0.16999999999999998"></div>
+                      <span>5.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Tableau</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.0%; opacity:0.16999999999999998"></div>
+                      <span>5.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Excel</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.5%; opacity:0.195"></div>
+                      <span>7.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Azure</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.5%; opacity:0.195"></div>
+                      <span>7.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Snowflake</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>GCP</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Agile</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:7.5%; opacity:0.195"></div>
+                      <span>7.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Databricks</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:5.0%; opacity:0.16999999999999998"></div>
+                      <span>5.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>AWS</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>BigQuery</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:2.5%; opacity:0.145"></div>
+                      <span>2.5%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>dbt</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td>Airflow</td>
+                  <td>
+                    <div class="heat-cell">
+                      <div class="heat-fill" style="width:0.0%; opacity:0.12"></div>
+                      <span>0.0%</span>
+                    </div>
+                  </td>
+                </tr>
+                </tbody></table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Employeurs & lieux</h2><span class="legend">concentration des offres</span></div>
+        <div class="grid-2">
+          <div>
+            <h3 style="margin-bottom:10px">Entreprises</h3>
+            <div class="scroll"><table><thead><tr><th>Entreprise</th><th>Offres</th></tr></thead><tbody><tr><td>Data Engineer H/F</td><td>22</td></tr><tr><td>Chef de Projet Data H/F</td><td>12</td></tr><tr><td>Data Analyst H/F</td><td>9</td></tr><tr><td>Data Scientist H/F</td><td>7</td></tr><tr><td>Analyste Business Intelligence H/F</td><td>3</td></tr><tr><td>Alternance - Data Analyst H/F</td><td>3</td></tr><tr><td>Chargé Business Intelligence - Lead Generation H/F</td><td>3</td></tr><tr><td>Data Officer - Data Factory H/F</td><td>2</td></tr><tr><td>Contrôleur de Gestion H/F</td><td>2</td></tr><tr><td>Consultant Bi H/F</td><td>2</td></tr><tr><td>Data Engineer Confirmé H/F</td><td>2</td></tr><tr><td>Data Analyst Confirmé H/F</td><td>2</td></tr><tr><td>Stage - Data Scientist H/F</td><td>2</td></tr><tr><td>Senior Data Scientist - Downstream Demand Forecast - Value Chain F - M - D H/F</td><td>2</td></tr><tr><td>Chef de Projet Data - Performance Industrielle H/F</td><td>2</td></tr></tbody></table></div>
+          </div>
+          <div>
+            <h3 style="margin-bottom:10px">Localisations</h3>
+            <div class="scroll"><table><thead><tr><th>Lieu</th><th>Offres</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>Explorateur d’offres</h2>
+        <span class="legend">filtres combinés + tri dynamique</span>
+      </div>
+      <div class="toolbar">
+        <input id="searchInput" type="text" placeholder="Rechercher un titre, entreprise, outil...">
+        <select id="domainFilter">
+          <option value="">Tous les domaines</option>
+        </select>
+        <select id="contractFilter">
+          <option value="">Tous les contrats</option>
+        </select>
+        <select id="remoteFilter">
+          <option value="">Télétravail: tous</option>
+          <option value="avec">Avec télétravail</option>
+          <option value="sans">Sans télétravail mentionné</option>
+        </select>
+        <select id="seniorityFilter">
+          <option value="">Séniorité: toutes</option>
+          <option value="junior">Junior</option>
+          <option value="intermediaire">Intermédiaire</option>
+          <option value="senior">Senior</option>
+        </select>
+        <select id="sortFilter">
+          <option value="date_desc">Tri: date décroissante</option>
+          <option value="date_asc">Date croissante</option>
+          <option value="salary_desc">Salaire décroissant</option>
+          <option value="salary_asc">Salaire croissant</option>
+          <option value="title_asc">Titre A → Z</option>
+          <option value="company_asc">Entreprise A → Z</option>
+          <option value="domain_asc">Domaine A → Z</option>
+        </select>
+        <button id="resetFilters" class="secondary" type="button">Réinitialiser</button>
+      </div>
+      <div id="offersStats" class="stats-line"></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="sort-hint" data-sort="domain_asc">Domaine</th>
+              <th class="sort-hint" data-sort="title_asc">Titre</th>
+              <th class="sort-hint" data-sort="company_asc">Entreprise</th>
+              <th>Lieu</th>
+              <th>Contrat</th>
+              <th class="sort-hint" data-sort="salary_desc">Salaire</th>
+              <th>Télétravail</th>
+              <th>Séniorité</th>
+              <th>Expérience</th>
+              <th>Outils</th>
+              <th class="sort-hint" data-sort="date_desc">Date</th>
+            </tr>
+          </thead>
+          <tbody id="offersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title"><h2>Exemples d’offres</h2><span class="legend">échantillon par domaine</span></div>
+      <div class="scroll">
+        <table><thead><tr><th>Domaine</th><th>Titre</th><th>Entreprise</th><th>Lieu</th><th>Contrat</th><th>Salaire</th><th>Date</th></tr></thead><tbody>
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78428429.html" target="_blank" rel="noopener">Analyste Business Intelligence H/F Sportfive</a></td>
+                  <td>Analyste Business Intelligence H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>26/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78394044.html" target="_blank" rel="noopener">Analyste Business Intelligence H/F Securitas Technology Super recruteur</a></td>
+                  <td>Analyste Business Intelligence H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>24/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78301676.html" target="_blank" rel="noopener">Apprenti Analyste Business Intelligence H/F Mbda France</a></td>
+                  <td>Apprenti Analyste Business Intelligence H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>23/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/74578081.html" target="_blank" rel="noopener">Analyste Décisionnel - Consultant Bi - BO H/F Astek</a></td>
+                  <td>Analyste Décisionnel - Consultant Bi - BO H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>15/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Business Intelligence">
+                  <td>📊 Business Intelligence</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77748718.html" target="_blank" rel="noopener">Analyste Décisionnel - Business Intelligence H/F Auber Tech</a></td>
+                  <td>Analyste Décisionnel - Business Intelligence H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>09/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77312425.html" target="_blank" rel="noopener">Stagiaire Data Analyst H/F Carrefour</a></td>
+                  <td>Stagiaire Data Analyst H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77277382.html" target="_blank" rel="noopener">Alternance Data Analyst - SIRH &amp; Reporting H/F Hager</a></td>
+                  <td>Alternance Data Analyst - SIRH &amp; Reporting H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>26/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78434444.html" target="_blank" rel="noopener">Alternance - Data Analyst H/F Ceva Santé Animale</a></td>
+                  <td>Alternance - Data Analyst H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78432234.html" target="_blank" rel="noopener">Pilote de Performance - Data Analyst - Secteur Fibre Optique H/F LTD - Métiers de la VRD régions, Télécom, Eau &amp; Environnement</a></td>
+                  <td>Pilote de Performance - Data Analyst - Secteur Fibre Optique H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Analyst">
+                  <td>🔍 Data Analyst</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77315765.html" target="_blank" rel="noopener">Data Analyst H/F FEELINKS Super recruteur</a></td>
+                  <td>Data Analyst H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77346515.html" target="_blank" rel="noopener">Data Engineer H/F Seenovate</a></td>
+                  <td>Data Engineer H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77282418.html" target="_blank" rel="noopener">Data Engineer Confirmé H/F Seenovate</a></td>
+                  <td>Data Engineer Confirmé H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>26/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78436272.html" target="_blank" rel="noopener">Data Engineer H/F Aubay</a></td>
+                  <td>Data Engineer H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78434113.html" target="_blank" rel="noopener">Alternant Data Engineer H/F IRUP</a></td>
+                  <td>Alternant Data Engineer H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Engineering">
+                  <td>⚙️ Data Engineering</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78434091.html" target="_blank" rel="noopener">Data Engineer Pole Bi H/F Opteven</a></td>
+                  <td>Data Engineer Pole Bi H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78432281.html" target="_blank" rel="noopener">Data Scientist H/F DAVRICOURT Super recruteur</a></td>
+                  <td>Data Scientist H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/76132095.html" target="_blank" rel="noopener">Data Scientist H/F Groupe Piment</a></td>
+                  <td>Data Scientist H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/76109773.html" target="_blank" rel="noopener">Data Scientist Senior - Plateforme IA Multimodale H/F StarClay</a></td>
+                  <td>Data Scientist Senior - Plateforme IA Multimodale H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/76109485.html" target="_blank" rel="noopener">Data Scientist IA &amp; Produits IA Gen H/F StarClay</a></td>
+                  <td>Data Scientist IA &amp; Produits IA Gen H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Science">
+                  <td>🤖 Data Science</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/76042746.html" target="_blank" rel="noopener">Intern - Risk Analytics - Data Scientist Assistant H/F ENGIE</a></td>
+                  <td>Intern - Risk Analytics - Data Scientist Assistant H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/77363068.html" target="_blank" rel="noopener">Chef de Projets Data Management H/F Banque Populaire Rives de Paris</a></td>
+                  <td>Chef de Projets Data Management H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/76062281.html" target="_blank" rel="noopener">Chef de Projet Data - Géomatique H/F GEOFIT Super recruteur</a></td>
+                  <td>Chef de Projet Data - Géomatique H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>26/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78430809.html" target="_blank" rel="noopener">Chef de Projet Data H/F Harry Hope</a></td>
+                  <td>Chef de Projet Data H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>27/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78419385.html" target="_blank" rel="noopener">Chef de Projets Data H/F Michael Page</a></td>
+                  <td>Chef de Projets Data H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>25/04/2026</td>
+                </tr>
+                
+                <tr data-domain="Data Project Manager">
+                  <td>📋 Data Project Manager</td>
+                  <td><a href="https://www.hellowork.com/fr-fr/emplois/78416211.html" target="_blank" rel="noopener">Chef de Projet Data H/F Harry Hope</a></td>
+                  <td>Chef de Projet Data H/F</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>25/04/2026</td>
+                </tr>
+                </tbody></table>
+      </div>
+      <div class="footer">Fichiers sources associés: JSON, CSV, synthèse JSON et export Excel si disponible.</div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {"timeline": [{"date": "2026-04-09", "count": 1}, {"date": "2026-04-15", "count": 1}, {"date": "2026-04-21", "count": 1}, {"date": "2026-04-22", "count": 9}, {"date": "2026-04-23", "count": 8}, {"date": "2026-04-24", "count": 9}, {"date": "2026-04-25", "count": 8}, {"date": "2026-04-26", "count": 29}, {"date": "2026-04-27", "count": 48}, {"date": "2026-04-30", "count": 3}, {"date": "2026-05-01", "count": 3}, {"date": "2026-05-02", "count": 1}, {"date": "2026-05-03", "count": 8}, {"date": "2026-05-04", "count": 70}, {"date": "2026-05-05", "count": 28}], "domaines": [{"id": "bi", "label": "Business Intelligence", "emoji": "📊", "nb_offres": 68, "pct_teletravail": 0.0, "salaire_median_annuel": null}, {"id": "data_analyst", "label": "Data Analyst", "emoji": "🔍", "nb_offres": 40, "pct_teletravail": 0.0, "salaire_median_annuel": null}, {"id": "data_science", "label": "Data Science", "emoji": "🤖", "nb_offres": 40, "pct_teletravail": 0.0, "salaire_median_annuel": null}, {"id": "data_pm", "label": "Data Project Manager", "emoji": "📋", "nb_offres": 40, "pct_teletravail": 0.0, "salaire_median_annuel": null}, {"id": "data_engineering", "label": "Data Engineering", "emoji": "⚙️", "nb_offres": 39, "pct_teletravail": 0.0, "salaire_median_annuel": null}], "top_global": [{"outil": "R", "count": 188, "pct": 82.8}, {"outil": "SQL", "count": 80, "pct": 35.2}, {"outil": "Python", "count": 61, "pct": 26.9}, {"outil": "Power BI", "count": 57, "pct": 25.1}, {"outil": "Tableau", "count": 30, "pct": 13.2}, {"outil": "Excel", "count": 28, "pct": 12.3}, {"outil": "Azure", "count": 26, "pct": 11.5}, {"outil": "Snowflake", "count": 21, "pct": 9.3}, {"outil": "GCP", "count": 20, "pct": 8.8}, {"outil": "Agile", "count": 17, "pct": 7.5}, {"outil": "Databricks", "count": 17, "pct": 7.5}, {"outil": "AWS", "count": 16, "pct": 7.0}, {"outil": "BigQuery", "count": 15, "pct": 6.6}, {"outil": "dbt", "count": 13, "pct": 5.7}, {"outil": "Airflow", "count": 13, "pct": 5.7}, {"outil": "Git", "count": 12, "pct": 5.3}, {"outil": "Qlik", "count": 11, "pct": 4.8}, {"outil": "Spark", "count": 10, "pct": 4.4}, {"outil": "Talend", "count": 9, "pct": 4.0}, {"outil": "SAP", "count": 9, "pct": 4.0}, {"outil": "Confluence", "count": 7, "pct": 3.1}, {"outil": "Jira", "count": 7, "pct": 3.1}, {"outil": "SAS", "count": 7, "pct": 3.1}, {"outil": "PostgreSQL", "count": 6, "pct": 2.6}, {"outil": "Looker", "count": 6, "pct": 2.6}, {"outil": "Docker", "count": 6, "pct": 2.6}, {"outil": "DAX", "count": 5, "pct": 2.2}, {"outil": "Hadoop", "count": 5, "pct": 2.2}, {"outil": "MicroStrategy", "count": 5, "pct": 2.2}, {"outil": "Scala", "count": 5, "pct": 2.2}], "offres": [{"domaine": "Business Intelligence", "titre": "Analyste Business Intelligence H/F Sportfive", "entreprise": "Analyste Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Excel, PowerPoint, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78428429.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Analyste Business Intelligence H/F Securitas Technology Super recruteur", "entreprise": "Analyste Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78394044.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Apprenti Analyste Business Intelligence H/F Mbda France", "entreprise": "Apprenti Analyste Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78301676.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Analyste Décisionnel - Consultant Bi - BO H/F Astek", "entreprise": "Analyste Décisionnel - Consultant Bi - BO H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "15/04/2026", "outils": "Confluence, Git, Jira, MySQL, PostgreSQL, Power BI, Python, R, SQL, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/74578081.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Analyste Décisionnel - Business Intelligence H/F Auber Tech", "entreprise": "Analyste Décisionnel - Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "09/04/2026", "outils": "Agile, Confluence, Jira, R, SQL, Scrum", "lien": "https://www.hellowork.com/fr-fr/emplois/77748718.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Responsable Business Intelligence H/F ARC Europe", "entreprise": "Responsable Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76109816.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Data Engineer Expérimenté H/F Open", "entreprise": "Data Engineer Expérimenté H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "BigQuery, GCP, Looker, Python, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/65818502.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Analyst Bi - Datavisualisation H/F MAIF Super recruteur", "entreprise": "Analyst Bi - Datavisualisation H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "Qlik, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78356620.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Consultant Power Bi - Senior Sw Engineer + B.A H/F Step Up", "entreprise": "Data Consultant Power Bi - Senior Sw Engineer + B.A H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/76038139.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Responsable Bi Analytics & Data Platform H/F Mane", "entreprise": "Responsable Bi Analytics & Data Platform H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "Databricks, Power BI, SAP, SAP BusinessObjects", "lien": "https://www.hellowork.com/fr-fr/emplois/78406804.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Alternant en Analyse de Données - Business Intelligence H/F Indeso", "entreprise": "Alternant en Analyse de Données - Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "Azure, Confluence, Jira, Power BI, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78273797.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Consultant Power Bi Confirmé - Sud-Est Aix-En-Provence & Sophia-Antipolis - Keyrus France H/F Keyrus france", "entreprise": "Consultant Power Bi Confirmé - Sud-Est Aix-En-Provence & Sophia-Antipolis - Keyrus France H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "DAX, Power BI, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/72921471.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Apprenti·e Analyste Intelligence Economique H/F Safran", "entreprise": "Apprenti·e Analyste Intelligence Economique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78266376.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Alternant Analyste Bi H/F France Air", "entreprise": "Alternant Analyste Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "Power BI, R, SQL, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/78302856.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Data Gouvernance & Analyste Bi en Alternance H/F les Laboratoires Servier", "entreprise": "Data Gouvernance & Analyste Bi en Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78305163.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Chargé Power Bi - Alternance H/F Derichebourg Facility", "entreprise": "Chargé Power Bi - Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "DAX, Power BI, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/74836620.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Data Officer - Data Factory H/F EURO INFORMATION", "entreprise": "Data Officer - Data Factory H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "Hadoop, Jupyter, Python, R, SAP, SAS, SPSS", "lien": "https://www.hellowork.com/fr-fr/emplois/71723975.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Officer - Data Factory H/F EURO INFORMATION", "entreprise": "Data Officer - Data Factory H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "Hadoop, Jupyter, Python, R, SAP, SAS, SPSS", "lien": "https://www.hellowork.com/fr-fr/emplois/71724186.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Engineer H/F E.Leclerc", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "Agile, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/72862327.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Ingénieur Bi - Talend - Site E-Commerce H/F Silkhom", "entreprise": "Ingénieur Bi - Talend - Site E-Commerce H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "21/04/2026", "outils": "R, SQL, Tableau, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/78209141.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Apprenti Chargé de Veille Stratégique H/F Valeo", "entreprise": "Apprenti Chargé de Veille Stratégique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Looker, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78438227.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Apprenti Charge Veille Technologique H/F Valeo", "entreprise": "Apprenti Charge Veille Technologique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78438228.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Apprenti en Performance de la Chaîne d'Approvisionnement H/F Valeo", "entreprise": "Apprenti en Performance de la Chaîne d'Approvisionnement H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Looker, Power BI, R, SAP, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78437973.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Contrôleur de Gestion H/F Skills Vendée Poitou-Charentes", "entreprise": "Contrôleur de Gestion H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, Power BI, R, SAP", "lien": "https://www.hellowork.com/fr-fr/emplois/78430468.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Consultant Data Confirmé - SAP BO H/F Seenovate", "entreprise": "Consultant Data Confirmé - SAP BO H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R, SAP", "lien": "https://www.hellowork.com/fr-fr/emplois/77347290.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Seenovate", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77346515.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Responsable Financier Senior H/F SYSTRA", "entreprise": "Responsable Financier Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, Power BI, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77312415.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Business Analyst Commercial & Revenue Performance H/F B&B HOTELS", "entreprise": "Business Analyst Commercial & Revenue Performance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Looker, MicroStrategy, Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/76104260.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Consultant Bi H/F Step Up", "entreprise": "Consultant Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76121921.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Stagiaire Data Analyst H/F Carrefour", "entreprise": "Stagiaire Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "BigQuery, Excel, Looker, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77312425.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Comptable Général Confirmé - CDI H/F PRAGMATAN CONSULTING", "entreprise": "Comptable Général Confirmé - CDI H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77336570.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Analyste Performance Commerciale H/F Globe Groupe", "entreprise": "Analyste Performance Commerciale H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77354525.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Business Analyst Senior H/F Extia", "entreprise": "Business Analyst Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/64048635.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Responsable Financier H/F Randstad professional", "entreprise": "Responsable Financier H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76099825.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance Data Analyst - SIRH & Reporting H/F Hager", "entreprise": "Alternance Data Analyst - SIRH & Reporting H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Excel, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77277382.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Chef de Projet Business Intelligence H/F Clésence", "entreprise": "Chef de Projet Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Qlik, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/77293930.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer Confirmé H/F Seenovate", "entreprise": "Data Engineer Confirmé H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77282418.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Consultant Data Expérimenté - Snowflake H/F Seenovate", "entreprise": "Consultant Data Expérimenté - Snowflake H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "DataHub, R, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/77281173.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Alternance -Assistant Manager Gestion & Finance- Bac +4-5 H/F MBWAY Vannes", "entreprise": "MBWAY Vannes", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77277428.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alternance - Data Analyst H/F Ceva Santé Animale", "entreprise": "Alternance - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78434444.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Pilote de Performance - Data Analyst - Secteur Fibre Optique H/F LTD - Métiers de la VRD régions, Télécom, Eau & Environnement", "entreprise": "Pilote de Performance - Data Analyst - Secteur Fibre Optique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Power BI, Qlik, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78432234.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F FEELINKS Super recruteur", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "BigQuery, GCP, Google Analytics, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77315765.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alternant - Data Analyst H/F SFR", "entreprise": "Alternant - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Airflow, BigQuery, GCP, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/76136895.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance Data Analyst - la Ciotat H/F ISCOD", "entreprise": "Alternance Data Analyst - la Ciotat H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, Power BI, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77362539.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alternant - Data Analyst - Etudes Marketing H/F SFR", "entreprise": "Alternant - Data Analyst - Etudes Marketing H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "BigQuery, GCP, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77329750.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance - Assistant Data Analyst Junior - BTS S.I.O H/F Aurlom BTS+ Paris", "entreprise": "Alternance - Assistant Data Analyst Junior - BTS S.I.O H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77344176.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F Groupe Piment", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Power BI, R, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/76079441.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F Randstad professional", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77290356.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F Randstad professional", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77290377.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst Expérimenté H/F Open", "entreprise": "Data Analyst Expérimenté H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "AWS, Azure, GCP, Looker, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/65818503.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst Senior H/F Extia", "entreprise": "Data Analyst Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Excel, Power BI, Python, QlikSense, R, SAS, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/64039959.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F AddixWare", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78431607.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst Confirmé H/F Extia", "entreprise": "Data Analyst Confirmé H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Agile, Airflow, Azure, Git, Kubernetes, Power BI, Python, SQL, Scala, Scrum, Spark", "lien": "https://www.hellowork.com/fr-fr/emplois/73963072.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst Confirmé H/F Extia", "entreprise": "Data Analyst Confirmé H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Excel, Power BI, Python, QlikSense, R, SAS, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/64040305.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternant Data Analyst Versailles Fr 78000 H/F Dentsply Sirona", "entreprise": "Alternant Data Analyst Versailles Fr 78000 H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, Power BI, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78435062.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Stage - Customer Data Analyst H/F Groupe Saint Gobain", "entreprise": "Stage - Customer Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Excel, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77302642.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Data Analyst Bi - Référentiels - Datamart H/F Mercato de l'emploi", "entreprise": "Data Analyst Bi - Référentiels - Datamart H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Power BI, Qlik, R", "lien": "https://www.hellowork.com/fr-fr/emplois/75009910.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Aubay", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78436272.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Alternant Data Engineer H/F IRUP", "entreprise": "Alternant Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Azure, Databricks, Excel, Power BI, PowerPoint, Python, Qlik, R, SQL, Snowflake, Tableau, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/78434113.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Pole Bi H/F Opteven", "entreprise": "Data Engineer Pole Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78434091.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Axeria iard", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Git, R, Snowflake, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77353758.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Alternance Data Engineer - Ingénieur Data H/F GROUPE GTH", "entreprise": "Alternance Data Engineer - Ingénieur Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Azure, Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77347434.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Cloud Data Engineer Aws H/F Viveris.", "entreprise": "Cloud Data Engineer Aws H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Apache Spark, Databricks, Spark", "lien": "https://www.hellowork.com/fr-fr/emplois/77356484.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Gcp Lead Data Engineer H/F Valeo", "entreprise": "Gcp Lead Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "BigQuery, GCP, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/76139474.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Odaseva", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Airflow, Apache Iceberg, Azure, Databricks, Delta Lake, Python, R, Redshift, SQL, Snowflake, Spark, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78433961.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F REEL IT", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Agile, R", "lien": "https://www.hellowork.com/fr-fr/emplois/71876771.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F KARAVEL GROUPE", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Informatica, Java, Python, R, SQL, SSAS, SSRS, Snowflake, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/71820699.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Astek", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Python, R, SQL, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77284948.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Cabinet EKINOX", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "PostgreSQL, R, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/77298880.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer - Ingénieur Informatique H/F Les Experts de l'emploi", "entreprise": "Data Engineer - Ingénieur Informatique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "AWS, Azure, GCP", "lien": "https://www.hellowork.com/fr-fr/emplois/78425093.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Paris H/F Cabinet EKINOX", "entreprise": "Data Engineer Paris H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "PostgreSQL, R, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/77298989.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer Senior H/F KARAVEL GROUPE", "entreprise": "Data Engineer Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Docker, Java, Python, R, SQL, SSAS, SSRS, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/71820700.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F 52 Entertainment", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Airflow, Apache Spark, BigQuery, Confluence, GCP, Jira, Prefect, Python, R, SQL, Spark, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78430776.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Senior Data Engineer - Remote H/F Bureau des Talents", "entreprise": "Senior Data Engineer - Remote H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "AWS, R, Redshift, Terraform", "lien": "https://www.hellowork.com/fr-fr/emplois/76087162.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist H/F DAVRICOURT Super recruteur", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "GCP, Python, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78432281.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Data Scientist H/F Groupe Piment", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76132095.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist Senior - Plateforme IA Multimodale H/F StarClay", "entreprise": "Data Scientist Senior - Plateforme IA Multimodale H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/76109773.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist IA & Produits IA Gen H/F StarClay", "entreprise": "Data Scientist IA & Produits IA Gen H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "MLflow", "lien": "https://www.hellowork.com/fr-fr/emplois/76109485.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Intern - Risk Analytics - Data Scientist Assistant H/F ENGIE", "entreprise": "Intern - Risk Analytics - Data Scientist Assistant H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Pandas, Python, R", "lien": "https://www.hellowork.com/fr-fr/emplois/76042746.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist H/F Devoteam", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Azure, Databricks, GCP, Git, Keras, Kubeflow, MLflow, NumPy, Pandas, PyTorch, Python, R, SQL, Scikit-learn, Snowflake, TensorFlow", "lien": "https://www.hellowork.com/fr-fr/emplois/78430604.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Stage - Data Scientist H/F Generali France", "entreprise": "Stage - Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Hadoop, Python, R, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/76060316.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist - IA Générative H/F MP Data", "entreprise": "Data Scientist - IA Générative H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77282260.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Senior Data Scientist - ai Engineer H/F Bureau des Talents", "entreprise": "Senior Data Scientist - ai Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76087101.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Senior Data Scientist - Product Analytics H/F Criteo", "entreprise": "Senior Data Scientist - Product Analytics H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78430053.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Alternant Data Scientist H/F Indosuez Wealth Management", "entreprise": "Alternant Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77361913.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Computational Chemistry Scientist - CDD H/F Servier", "entreprise": "Computational Chemistry Scientist - CDD H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "Docker, GCP, Jupyter, Python", "lien": "https://www.hellowork.com/fr-fr/emplois/77290764.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientists - Ml Engineers H/F Coface", "entreprise": "Data Scientists - Ml Engineers H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Airflow, Docker, Kubernetes", "lien": "https://www.hellowork.com/fr-fr/emplois/71898313.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Freelance Data Scientist - ai Marketplace Platform H/F Mirakl", "entreprise": "Freelance Data Scientist - ai Marketplace Platform H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Airflow, Databricks, Delta Lake, Keras, PyTorch, Python, Redshift, SQL, Spark, TensorFlow", "lien": "https://www.hellowork.com/fr-fr/emplois/74056798.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Senior Data Scientist - Downstream Demand Forecast - Value Chain F - M - D H/F Decathlon Technology", "entreprise": "Senior Data Scientist - Downstream Demand Forecast - Value Chain F - M - D H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Agile, Airflow, Confluence, Databricks, Docker, GCP, Git, GitHub Actions, MLflow, PyTorch, Python, R, SQL, Scikit-learn, Spark, TensorFlow, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77332339.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Senior Data Scientist - Downstream Demand Forecast - Value Chain F - M - D H/F Decathlon Technology", "entreprise": "Senior Data Scientist - Downstream Demand Forecast - Value Chain F - M - D H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "AWS, Agile, Airflow, Confluence, Databricks, Docker, GCP, Git, GitHub Actions, MLflow, PyTorch, Python, R, SQL, Scikit-learn, Spark, TensorFlow, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77332333.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist à 100% au Sein du Centre de Données Cliniques du Pôle Santé Publique H/F Centre Hospitalier Universitaire de Rennes", "entreprise": "Data Scientist à 100% au Sein du Centre de Données Cliniques du Pôle Santé Publique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77335784.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Data Scientist H/F Havana IT & Apps", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "GCP, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78387203.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Stagiaire - Data Science H/F SFR", "entreprise": "Stagiaire - Data Science H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "BigQuery, GCP, Git, Hadoop, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77265765.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Stage Data Expert - Colomiers H/F Sopra Steria", "entreprise": "Stage Data Expert - Colomiers H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77248230.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projets Data Management H/F Banque Populaire Rives de Paris", "entreprise": "Chef de Projets Data Management H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Excel, PowerPoint, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77363068.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Géomatique H/F GEOFIT Super recruteur", "entreprise": "Chef de Projet Data - Géomatique H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "26/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76062281.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Harry Hope", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "27/04/2026", "outils": "Azure, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78430809.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projets Data H/F Michael Page", "entreprise": "Chef de Projets Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78419385.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Harry Hope", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78416211.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Umpacte", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78414871.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data & Bi H/F Havea", "entreprise": "Chef de Projet Data & Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "Azure, DAX, Databricks, Power BI, Python, R, SAP, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77233477.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Alternant - Chef de Projet - Data Analyst H/F SFR", "entreprise": "Alternant - Chef de Projet - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "Agile, BigQuery, Excel, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77265914.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data Office H/F Groupe Piment", "entreprise": "Chef de Projet Data Office H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78373168.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data & IA H/F Semitan", "entreprise": "Chef de Projet Data & IA H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78341166.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "CDD - Chef de Projets Data Techniques H/F Hermès", "entreprise": "CDD - Chef de Projets Data Techniques H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "25/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77246343.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F DAVRICOURT Super recruteur", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78306620.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Consultant Senior - Chef de Projet Data - Lyon H/F MC2I", "entreprise": "Consultant Senior - Chef de Projet Data - Lyon H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78403421.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Audensiel Technologies", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77132916.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Migration Etl - CDI - Paris H/F FAB Group", "entreprise": "Chef de Projet Data - Migration Etl - CDI - Paris H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78275509.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Migration Etl - CDI - Lyon H/F FAB Group", "entreprise": "Chef de Projet Data - Migration Etl - CDI - Lyon H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78275438.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef.Fe de Projet Data - Rennes Métropole H/F Structures de coopération territoriale", "entreprise": "Chef.Fe de Projet Data - Rennes Métropole H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "24/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78356467.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Gerflor", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "22/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/75961723.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Alternance - Chef de Projet Data & Performance RSE H/F Carrefour Hypermarches", "entreprise": "Alternance - Chef de Projet Data & Performance RSE H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "Qlik, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78303752.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Migration Etl- CDI - Paris H/F Fab Group", "entreprise": "Chef de Projet Data - Migration Etl- CDI - Paris H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "23/04/2026", "outils": "SQL, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/78297475.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Analyste Business Intelligence H/F Securitas Technology Super recruteur", "entreprise": "Analyste Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78663463.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Développeur Bi H/F SYNANTO", "entreprise": "Développeur Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "PostgreSQL, Power BI, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78711961.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Spécialiste Business Intelligence - Département Fp&A H/F Dassault Systèmes", "entreprise": "Spécialiste Business Intelligence - Département Fp&A H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Cognos, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78710992.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Mercato de l'emploi", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Airflow, Azure, BigQuery, Excel, Git, Power BI, Python, R, SQL, Snowflake, Tableau, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77609114.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Mercato de l'emploi", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Airflow, Azure, BigQuery, Excel, Git, Power BI, Python, R, SQL, Snowflake, Tableau, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/77609263.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Chargé Business Intelligence - Lead Generation H/F Simpliciti", "entreprise": "Chargé Business Intelligence - Lead Generation H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78695477.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Chargé Business Intelligence - Lead Generation H/F Simpliciti", "entreprise": "Chargé Business Intelligence - Lead Generation H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78694868.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Chargé Business Intelligence - Lead Generation H/F Simpliciti", "entreprise": "Chargé Business Intelligence - Lead Generation H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78694005.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Expert Power Bi H/F Ciorane", "entreprise": "Expert Power Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, DAX, Excel, Power BI, R, SQL, Scrum", "lien": "https://www.hellowork.com/fr-fr/emplois/78660651.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Data Engineer H/F Audensiel Technologies", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77552139.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Analyst H/F Mercato de l'emploi", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "Azure, BigQuery, Excel, Power BI, Python, R, SQL, Snowflake, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77545512.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Analyst H/F Mercato de l'emploi", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "Azure, BigQuery, Excel, Power BI, Python, R, SQL, Snowflake, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77524461.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data Engineer H/F Ramsay Santé", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77615319.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternant Chef de Projet Business Intelligence Junior H/F AbbVie", "entreprise": "Alternant Chef de Projet Business Intelligence Junior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "02/05/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77516624.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Développeur Bi - Strategy - Tableau Cloud Sénior H/F Prerequis", "entreprise": "Développeur Bi - Strategy - Tableau Cloud Sénior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "AWS, Azure, GCP, MicroStrategy, Python, R, SQL, Snowflake, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77542716.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Ingénieur Bi H/F Utigroup", "entreprise": "Ingénieur Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "01/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/75121354.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Data & Bi Analyst - Pilotage Data & Intelligence Artificielle H/F Aquantis", "entreprise": "Data & Bi Analyst - Pilotage Data & Intelligence Artificielle H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "01/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77476539.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Controleur de Gestion Central H/F Michael Page", "entreprise": "Controleur de Gestion Central H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78709445.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Controleur de Gestion H/F Consulting Technical Support", "entreprise": "Controleur de Gestion H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78704936.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternant BI - Laval 53000 H/F Lactalis", "entreprise": "Alternant BI - Laval 53000 H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Excel, Power BI, Qlik, R", "lien": "https://www.hellowork.com/fr-fr/emplois/76423400.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Contrôleur de Gestion H/F LNE", "entreprise": "Contrôleur de Gestion H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77635025.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Consultant Bi H/F Step Up", "entreprise": "Consultant Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76459492.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Analyste Développeur - Domaine Data Conception Bi H/F EURO INFORMATION", "entreprise": "Analyste Développeur - Domaine Data Conception Bi H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/74779827.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Responsable Trésorerie H/F Fed Finance", "entreprise": "Responsable Trésorerie H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/76449710.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Alternant - Ingénieur Télécom - Déploiement et Aménagement des Réseaux et Pfs H/F SFR", "entreprise": "Alternant - Ingénieur Télécom - Déploiement et Aménagement des Réseaux et Pfs H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78697129.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Animateur Commercial pour Confiseries H/F Globe Groupe", "entreprise": "Animateur Commercial pour Confiseries H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78696324.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternance - Ingénieur Data H/F Hardis Group", "entreprise": "Alternance - Ingénieur Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Azure, GCP, Java, Python, Qlik, R, SQL, Snowflake, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/78691263.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Directeur - Directrice des Talents ESN H/F Lojelis", "entreprise": "Directeur - Directrice des Talents ESN H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R, SAP", "lien": "https://www.hellowork.com/fr-fr/emplois/78691250.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternant Assistant Achats H/F Samsic Groupe", "entreprise": "Alternant Assistant Achats H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78689834.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Business Intelligence", "titre": "Kds - Chargé de Clientèle H/F KOESIO DATA SOLUTIONS Super recruteur", "entreprise": "Kds - Chargé de Clientèle H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78682944.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Alternance - Junior Data Scientist And Business Intelligence H/F Axa XL", "entreprise": "Alternance - Junior Data Scientist And Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, Power BI, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78673991.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternance Développeur Business Intelligence H/F Laita", "entreprise": "Alternance Développeur Business Intelligence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, Qlik, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78673640.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Business Intelligence", "titre": "Alternance Analyste Data Performance - Pôle Performance & Gouvernance Data H/F Bouygues Telecom", "entreprise": "Alternance Analyste Data Performance - Pôle Performance & Gouvernance Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R, SAS, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78672541.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Consultant Data AMOA Expérimenté H/F Seenovate", "entreprise": "Consultant Data AMOA Expérimenté H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76394612.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Senior Business Analyst - Global Market H/F Groupe Ingena", "entreprise": "Senior Business Analyst - Global Market H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, Confluence, Jira, Power BI, R, SQL, SSAS", "lien": "https://www.hellowork.com/fr-fr/emplois/77612643.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Business Intelligence", "titre": "Alternant - Chargé de Projet SIRH et Data H/F Veolia Environnement", "entreprise": "Alternant - Chargé de Projet SIRH et Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77621353.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F Proxiad Super recruteur", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Excel, Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/76445844.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Alternance - Finance Data Analyst H/F GIE Axa", "entreprise": "Alternance - Finance Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Azure, Databricks, Power BI, Python, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77628271.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance - Business Data Analyst Databricks H/F GIE Axa", "entreprise": "Alternance - Business Data Analyst Databricks H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Azure, Databricks, Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77628274.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance - Data Analyst pour l'Équipe Dataviz et Reporting - Paris H/F BPCE SA", "entreprise": "Alternance - Data Analyst pour l'Équipe Dataviz et Reporting - Paris H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Excel, Power BI, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/76433764.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Stage - Data Analyst H/F ROQUETTE", "entreprise": "Stage - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, Power BI, Qlik, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78684121.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst en Alternance H/F MyDigitalSchool Angers", "entreprise": "Data Analyst en Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78679878.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Chef de Projet Excellence Opérationnelle et Data Analyst RSE H/F JCDecaux", "entreprise": "Chef de Projet Excellence Opérationnelle et Data Analyst RSE H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78683190.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst Sas Enterprise Guide - Freelance H/F Triangle Intérim", "entreprise": "Data Analyst Sas Enterprise Guide - Freelance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, R, SAS", "lien": "https://www.hellowork.com/fr-fr/emplois/78673120.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst - Finance Alternance H/F aivancity", "entreprise": "Data Analyst - Finance Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Databricks, Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78667599.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Data Analyst H/F CCI Lyon Métropole", "entreprise": "Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, Power BI, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78661892.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Analyst", "titre": "Data Analyst - Télécommunication Alternance H/F aivancity Nice", "entreprise": "Data Analyst - Télécommunication Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78665046.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alternant - Data Analyst Transport & Global Trade Excellence H/F ROQUETTE", "entreprise": "Alternant - Data Analyst Transport & Global Trade Excellence H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78668747.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Data Analyst - Marketing Alternance H/F aivancity", "entreprise": "Data Analyst - Marketing Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78666988.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Data Analyst & Performance H/F Richel Group", "entreprise": "Data Analyst & Performance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77599194.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alt - Data Analyst H/F Generali France", "entreprise": "Alt - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77600243.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance - Data Analyst H/F Malakoff Humanis", "entreprise": "Alternance - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77598292.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Alternance Data Analyst H/F Elkem Silicones", "entreprise": "Alternance Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, Power BI", "lien": "https://www.hellowork.com/fr-fr/emplois/77621034.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Alternance - Data Analyst H/F NEXA Digital School", "entreprise": "Alternance - Data Analyst H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77590420.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Analyst", "titre": "Data Analyst - Sénior H/F Klanik", "entreprise": "Data Analyst - Sénior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "MicroStrategy, Power BI, R, SQL, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78712101.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Analyst", "titre": "Stage Data Analyst Opérations H/F Monoprix - Siège", "entreprise": "Stage Data Analyst Opérations H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "MicroStrategy, Python, R, Snowflake", "lien": "https://www.hellowork.com/fr-fr/emplois/76381051.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Talan", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "AWS, Azure, BigQuery, Databricks, Docker, GCP, Git, Kubernetes, Python, R, SQL, Snowflake, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/63700064.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Armor Group", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Azure, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/73279276.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer - Data Analyst - Dataiku H/F SIBYLONE", "entreprise": "Data Engineer - Data Analyst - Dataiku H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78703535.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Alternance - Data Engineer H/F Groupe Roullier", "entreprise": "Alternance - Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/76440911.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Databricks - Azure H/F Groupement Mousquetaires - STIME", "entreprise": "Data Engineer Databricks - Azure H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Agile, Azure, Databricks, R, SQL, Scala", "lien": "https://www.hellowork.com/fr-fr/emplois/76425506.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer Dataiku - Services Financiers - Ile-De-France H/F Sopra Steria", "entreprise": "Data Engineer Dataiku - Services Financiers - Ile-De-France H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "AWS, Azure, GCP, Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/62306803.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Dbt H/F Mantu", "entreprise": "Data Engineer Dbt H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, R, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78689778.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer Pyspark - Data Factory - Services Financiers - Ile de France H/F Sopra Steria", "entreprise": "Data Engineer Pyspark - Data Factory - Services Financiers - Ile de France H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "DataHub, Hadoop, Java, Kafka, Python, R, SQL, Scala, Spark", "lien": "https://www.hellowork.com/fr-fr/emplois/62306558.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Aws H/F K-LAGAN", "entreprise": "Data Engineer Aws H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "AWS, Airflow, R, SQL, Scala, Spark, Terraform", "lien": "https://www.hellowork.com/fr-fr/emplois/78684477.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer Confirmé H/F Groupe SII Super recruteur", "entreprise": "Data Engineer Confirmé H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, Azure, Git, R, SQL, Scrum", "lien": "https://www.hellowork.com/fr-fr/emplois/78680581.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Texdecor Group", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78669291.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer Expérimenté·e H/F GROUPE SFEIR", "entreprise": "Data Engineer Expérimenté·e H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "AWS, Agile, Airflow, Azure, BigQuery, Databricks, Python, R, SQL, Snowflake, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78671834.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Acensi", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Airflow, DAX, PostgreSQL, Power BI, Python, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78665934.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Vp Engineer Data H/F Approach People Recruitment", "entreprise": "Vp Engineer Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78683234.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Ippon Technologies Super recruteur", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Terraform", "lien": "https://www.hellowork.com/fr-fr/emplois/76378075.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Onet Airport Services", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, Python", "lien": "https://www.hellowork.com/fr-fr/emplois/76395757.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Pixie Services France", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/73290549.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Engineering", "titre": "Data Engineer H/F Datatorii", "entreprise": "Data Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Azure, Databricks, Python, R, SQL, Scala, Spark, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78710146.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist - Lead IA Gen H/F StarClay", "entreprise": "Data Scientist - Lead IA Gen H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76435588.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Analyst Data Scientist - Genai Engineer H/F Accenture France", "entreprise": "Analyst Data Scientist - Genai Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78699278.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Alternant Data Scientist Marketplace H/F Cabinet de recrutement de travailleurs handicapés", "entreprise": "Alternant Data Scientist Marketplace H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/78683863.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Apprenti Data Scientist H/F MyDigitalSchool Angers", "entreprise": "Apprenti Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "QlikSense, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78671745.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Manager Data Scientist - Genai Engineer H/F Accenture France", "entreprise": "Manager Data Scientist - Genai Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78679608.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Senior Manager Data Scientist - Genai Engineer H/F Accenture France", "entreprise": "Senior Manager Data Scientist - Genai Engineer H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78679609.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist Alternance H/F aivancity Nice", "entreprise": "Data Scientist Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78665047.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist -Banque Alternance H/F aivancity Nice", "entreprise": "Data Scientist -Banque Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Python, R, SAS, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78665052.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist - Luxe Alternance H/F aivancity Nice", "entreprise": "Data Scientist - Luxe Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R, XGBoost", "lien": "https://www.hellowork.com/fr-fr/emplois/78665041.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Science", "titre": "Data Scientist - Santé Numérique Alternance H/F aivancity Nice", "entreprise": "Data Scientist - Santé Numérique Alternance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78665043.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Alternance Digital Data et IA H/F Bouygues Telecom", "entreprise": "Alternance Digital Data et IA H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78668952.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Science", "titre": "Alternant Data - IA RH H/F RATP", "entreprise": "Alternant Data - IA RH H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78667570.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Data Scientist H/F L'Industrie recrute", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Power BI, Python, R, SQL, Snowflake, Talend", "lien": "https://www.hellowork.com/fr-fr/emplois/77598686.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Data Scientist H/F Groupe Piment", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "GCP, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/77621111.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Science", "titre": "Data Scientist H/F Klanik", "entreprise": "Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Pandas, PostgreSQL, Python, R, SQL, Scikit-learn, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78712093.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Science", "titre": "Alt - Data Scientist H/F Generali France", "entreprise": "Alt - Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77608556.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Stage - Data Scientist H/F JCDecaux", "entreprise": "Stage - Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "AWS, Python, R, SQL, SageMaker", "lien": "https://www.hellowork.com/fr-fr/emplois/77611626.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Science", "titre": "Data Scientist Senior H/F Groupe Atlantic", "entreprise": "Data Scientist Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Python, R, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/77600683.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Science", "titre": "Tracfin - Data Scientist H/F Traitement du renseignement et action contre les circuits financiers clandestins (TRACFIN)", "entreprise": "Tracfin - Data Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78708620.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Freelance - Chef de Projet Data - IA H/F Jane Hope", "entreprise": "Freelance - Chef de Projet Data - IA H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78685832.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projets Expert Data H/F Chronopost", "entreprise": "Chef de Projets Expert Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78685983.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F DAVRICOURT Super recruteur", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78659701.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Mercato de l'emploi", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77616604.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Mercato de l'emploi", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77609216.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Lyon H/F EPSYL", "entreprise": "Chef de Projet Data - Lyon H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Jira, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78710520.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Analytics Engineer Senior H/F Meetshake", "entreprise": "Chef de Projet Data - Analytics Engineer Senior H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "05/05/2026", "outils": "Databricks, Git, R, dbt", "lien": "https://www.hellowork.com/fr-fr/emplois/78710349.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data Center H/F Mantu", "entreprise": "Chef de Projet Data Center H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77598799.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Expérimenté sur de la Data et du Sig H/F Externatic Super recruteur", "entreprise": "Chef de Projet Expérimenté sur de la Data et du Sig H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Agile, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77582734.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Lyon 69 H/F EPSYL", "entreprise": "Chef de Projet Data - Lyon 69 H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Jira, R", "lien": "https://www.hellowork.com/fr-fr/emplois/78677468.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Assystem Super recruteur", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/76351358.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data-Scientist H/F SOM - Ortec Group", "entreprise": "Chef de Projet Data-Scientist H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/77567361.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Performance Industrielle H/F Adsearch", "entreprise": "Chef de Projet Data - Performance Industrielle H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "Excel, R, SAP, SQL", "lien": "https://www.hellowork.com/fr-fr/emplois/78660203.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projets Data Gouvernance H/F Seenovate", "entreprise": "Chef de Projets Data Gouvernance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "04/05/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78659930.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Prerequis", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "Agile, R", "lien": "https://www.hellowork.com/fr-fr/emplois/77543373.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Conseil Departemental de la Vendee H/F Conseils départementaux", "entreprise": "Chef de Projet Data - Conseil Departemental de la Vendee H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "03/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77526198.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data en Alternance 42 H/F Groupe Casino", "entreprise": "Chef de Projet Data en Alternance 42 H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "01/05/2026", "outils": "", "lien": "https://www.hellowork.com/fr-fr/emplois/77465838.html", "salaire_num": null, "seniorite": "junior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data H/F Onepoint", "entreprise": "Chef de Projet Data H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "30/04/2026", "outils": "AWS, Azure, MicroStrategy, Power BI, Qlik, R, Tableau", "lien": "https://www.hellowork.com/fr-fr/emplois/78607325.html", "salaire_num": null, "seniorite": "senior"}, {"domaine": "Data Project Manager", "titre": "Chef de Projet Data - Performance Industrielle H/F Adsearch", "entreprise": "Chef de Projet Data - Performance Industrielle H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "30/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78592275.html", "salaire_num": null, "seniorite": "intermediaire"}, {"domaine": "Data Project Manager", "titre": "Chef de Projets Data Gouvernance H/F Seenovate", "entreprise": "Chef de Projets Data Gouvernance H/F", "lieu": "", "contrat": "", "salaire": "", "teletravail": "", "experience": "", "date_publication": "30/04/2026", "outils": "R", "lien": "https://www.hellowork.com/fr-fr/emplois/78593921.html", "salaire_num": null, "seniorite": "intermediaire"}]};
+
+    function renderBars(targetId, rows, valueKey, labelKey, className) {
+      const target = document.getElementById(targetId);
+      if (!target || !rows.length) return;
+      const max = Math.max(...rows.map(r => Number(r[valueKey] || 0)), 1);
+      target.innerHTML = rows.map(row => {
+        const value = Number(row[valueKey] || 0);
+        const h = Math.max(6, Math.round((value / max) * 210));
+        const label = String(row[labelKey] || "");
+        const valueLabel = valueKey.includes("salaire") ? `${(value/1000).toFixed(1)}k€` : value;
+        return `
+          <div class="bar-wrap">
+            <div class="bar-value">${valueLabel}</div>
+            <div class="bar ${className}" style="height:${h}px"></div>
+            <div class="bar-label" title="${label}">${label}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function fillFilters() {
+      const domainFilter = document.getElementById("domainFilter");
+      const contractFilter = document.getElementById("contractFilter");
+      const globalDomainFilter = document.getElementById("globalDomainFilter");
+      const domains = [...new Set(DATA.offres.map(o => o.domaine).filter(Boolean))].sort();
+      const contracts = [...new Set(DATA.offres.map(o => o.contrat).filter(Boolean))].sort();
+      domainFilter.innerHTML += domains.map(v => `<option value="${v}">${v}</option>`).join("");
+      globalDomainFilter.innerHTML += domains.map(v => `<option value="${v}">${v}</option>`).join("");
+      contractFilter.innerHTML += contracts.map(v => `<option value="${v}">${v}</option>`).join("");
+    }
+
+    function filterGlobalSections() {
+      const selectedDomain = document.getElementById("globalDomainFilter").value;
+      document.querySelectorAll(".domain-card").forEach(el => {
+        el.style.display = !selectedDomain || el.dataset.domain === selectedDomain ? "" : "none";
+      });
+      document.querySelectorAll("tr[data-domain]").forEach(el => {
+        el.style.display = !selectedDomain || el.dataset.domain === selectedDomain ? "" : "none";
+      });
+      renderToolsTable();
+    }
+
+    function aggregateTools(domain) {
+      const filteredOffers = DATA.offres.filter(o => !domain || o.domaine === domain);
+      const counts = new Map();
+      filteredOffers.forEach(o => {
+        String(o.outils || "")
+          .split(",")
+          .map(x => x.trim())
+          .filter(Boolean)
+          .forEach(outil => counts.set(outil, (counts.get(outil) || 0) + 1));
+      });
+      return Array.from(counts.entries()).map(([outil, count]) => {
+        const pct = filteredOffers.length ? Math.round((count / filteredOffers.length) * 1000) / 10 : 0;
+        return { outil, count, pct };
+      });
+    }
+
+    function sortTools(rows, sortKey) {
+      const cloned = [...rows];
+      switch (sortKey) {
+        case "count_asc":
+          return cloned.sort((a, b) => a.count - b.count || a.outil.localeCompare(b.outil, "fr"));
+        case "name_asc":
+          return cloned.sort((a, b) => a.outil.localeCompare(b.outil, "fr"));
+        case "name_desc":
+          return cloned.sort((a, b) => b.outil.localeCompare(a.outil, "fr"));
+        case "pct_asc":
+          return cloned.sort((a, b) => a.pct - b.pct || a.outil.localeCompare(b.outil, "fr"));
+        case "pct_desc":
+          return cloned.sort((a, b) => b.pct - a.pct || a.outil.localeCompare(b.outil, "fr"));
+        case "count_desc":
+        default:
+          return cloned.sort((a, b) => b.count - a.count || a.outil.localeCompare(b.outil, "fr"));
+      }
+    }
+
+    function renderToolsTable() {
+      const selectedDomain = document.getElementById("globalDomainFilter").value;
+      const sortKey = document.getElementById("toolsSortFilter").value;
+      const baseRows = selectedDomain ? aggregateTools(selectedDomain) : [...DATA.top_global];
+      const rows = sortTools(baseRows, sortKey).slice(0, 20);
+      const body = document.getElementById("toolsBody");
+      body.innerHTML = rows.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${item.outil}</td>
+          <td>${item.count}</td>
+          <td>${item.pct}%</td>
+        </tr>
+      `).join("");
+    }
+
+    function parseDateFR(value) {
+      if (!value || !value.includes("/")) return 0;
+      const [dd, mm, yyyy] = value.split("/");
+      return new Date(`${yyyy}-${mm}-${dd}T00:00:00`).getTime() || 0;
+    }
+
+    function compareOffers(a, b, sortKey) {
+      switch (sortKey) {
+        case "date_asc":
+          return parseDateFR(a.date_publication) - parseDateFR(b.date_publication);
+        case "date_desc":
+          return parseDateFR(b.date_publication) - parseDateFR(a.date_publication);
+        case "salary_asc":
+          return (a.salaire_num ?? Number.POSITIVE_INFINITY) - (b.salaire_num ?? Number.POSITIVE_INFINITY);
+        case "salary_desc":
+          return (b.salaire_num ?? -1) - (a.salaire_num ?? -1);
+        case "title_asc":
+          return (a.titre || "").localeCompare(b.titre || "", "fr");
+        case "company_asc":
+          return (a.entreprise || "").localeCompare(b.entreprise || "", "fr");
+        case "domain_asc":
+          return (a.domaine || "").localeCompare(b.domaine || "", "fr");
+        default:
+          return 0;
+      }
+    }
+
+    function renderOffers() {
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const domain = document.getElementById("domainFilter").value;
+      const contract = document.getElementById("contractFilter").value;
+      const remote = document.getElementById("remoteFilter").value;
+      const seniority = document.getElementById("seniorityFilter").value;
+      const sortKey = document.getElementById("sortFilter").value;
+      const rows = DATA.offres.filter(o => {
+        const haystack = Object.values(o).join(" ").toLowerCase();
+        return (!query || haystack.includes(query))
+          && (!domain || o.domaine === domain)
+          && (!contract || o.contrat === contract)
+          && (!seniority || o.seniorite === seniority)
+          && (!remote || (remote === "avec" ? Boolean(o.teletravail) : !o.teletravail));
+      }).sort((a, b) => compareOffers(a, b, sortKey));
+      const body = document.getElementById("offersBody");
+      document.getElementById("offersStats").textContent = `${rows.length} offre(s) affichée(s) sur ${DATA.offres.length}`;
+      body.innerHTML = rows.map(o => `
+        <tr>
+          <td>${o.domaine}</td>
+          <td><a href="${o.lien}" target="_blank" rel="noopener">${o.titre}</a></td>
+          <td>${o.entreprise || ""}</td>
+          <td>${o.lieu || ""}</td>
+          <td>${o.contrat || ""}</td>
+          <td>${o.salaire || ""}</td>
+          <td>${o.teletravail || ""}</td>
+          <td>${o.seniorite || ""}</td>
+          <td>${o.experience || ""}</td>
+          <td>${o.outils || ""}</td>
+          <td>${o.date_publication || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("domainFilter").value = "";
+      document.getElementById("contractFilter").value = "";
+      document.getElementById("remoteFilter").value = "";
+      document.getElementById("seniorityFilter").value = "";
+      document.getElementById("sortFilter").value = "date_desc";
+      renderOffers();
+    }
+
+    renderBars("domainChart", DATA.domaines.slice(0, 10), "nb_offres", "label", "domain");
+    renderBars("timelineChart", DATA.timeline.slice(-20), "count", "date", "");
+    fillFilters();
+    renderToolsTable();
+    renderOffers();
+    filterGlobalSections();
+    document.getElementById("searchInput").addEventListener("input", renderOffers);
+    document.getElementById("domainFilter").addEventListener("change", renderOffers);
+    document.getElementById("contractFilter").addEventListener("change", renderOffers);
+    document.getElementById("globalDomainFilter").addEventListener("change", filterGlobalSections);
+    document.getElementById("toolsSortFilter").addEventListener("change", renderToolsTable);
+    document.getElementById("remoteFilter").addEventListener("change", renderOffers);
+    document.getElementById("seniorityFilter").addEventListener("change", renderOffers);
+    document.getElementById("sortFilter").addEventListener("change", renderOffers);
+    document.getElementById("resetFilters").addEventListener("click", resetFilters);
+    document.querySelectorAll("[data-sort]").forEach(el => {
+      el.addEventListener("click", () => {
+        document.getElementById("sortFilter").value = el.dataset.sort;
+        renderOffers();
+      });
+    });
+  </script>
+</body>
+</html>

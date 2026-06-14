@@ -76,7 +76,7 @@ EXCEL_FILE    = "tke_guide_achat_vehicule_leboncoin_detail.xlsx"
 MAX_ANNONCES  = 30
 DELAI_MIN     = 3.0
 DELAI_MAX     = 7.0
-DELAI_MODELES = (8, 15)
+DELAI_MODELES =   (8, 15)
 LEBONCOIN_OWNER_TYPE = "all"  # all = particuliers + professionnels, private = particuliers, pro = professionnels
 SOURCE_CHOICES = ("leboncoin", "lacentrale")
 

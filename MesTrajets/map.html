@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #f4f1ec; font-family: system-ui, -apple-system, sans-serif; }
+  @media (prefers-color-scheme: dark) {
+    html, body, #map { background: #16181c; }
+  }
+  .leaflet-popup-content { font-size: 13.5px; line-height: 1.45; margin: 10px 12px; }
+  .leaflet-popup-content b { color: #1a1817; }
+  .leaflet-control-layers { border-radius: 10px !important; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; border: none !important; }
+  .leaflet-control-zoom { border-radius: 10px !important; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; border: none !important; }
+  #diag {
+    position: absolute; left: 8px; bottom: 22px; z-index: 1000; max-width: 80%;
+    background: rgba(0,0,0,0.72); color: #ffd54f; font: 11px/1.35 monospace;
+    padding: 5px 8px; border-radius: 6px; pointer-events: none; white-space: pre-wrap;
+  }
+  .live-pulse {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #c8102e; border: 2.5px solid #ffffff;
+    box-shadow: 0 0 0 6px rgba(200,16,46,0.28);
+  }
+  #mapBtn {
+    position: absolute; top: 10px; right: 10px; z-index: 1001; display: flex; align-items: center; gap: 6px;
+    background: #fff; color: #1a1817; border: none; border-radius: 10px; padding: 8px 12px;
+    font: 600 13px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.25); max-width: 60%;
+  }
+  #mapBtn #mapBtnLabel { font-weight: 400; color: #6b645e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mapPanel {
+    position: absolute; inset: 0; z-index: 2000; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(0,0,0,0.35);
+  }
+  .mp-box {
+    width: 100%; max-width: 480px; max-height: 78%; display: flex; flex-direction: column;
+    background: #fff; color: #1a1817; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,0.25);
+  }
+  .mp-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 8px; }
+  .mp-head b { flex: 1; font-size: 16px; }
+  .mp-head button { border: none; border-radius: 8px; padding: 7px 11px; font: 600 13px system-ui, sans-serif; background: #eee9e3; color: #1a1817; }
+  .mp-hint { padding: 0 14px 8px; font-size: 12px; color: #6b645e; }
+  #mapList { overflow-y: auto; padding: 0 8px 14px; }
+  .mp-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none;
+    padding: 10px 8px; border-radius: 10px; font: 14px system-ui, sans-serif; color: inherit;
+  }
+  .mp-item.sel { background: #e6f2f3; }
+  .mp-name { flex: 1; display: flex; flex-direction: column; }
+  .mp-name small { color: #8a827b; font-size: 11.5px; }
+  .mp-cur { font-size: 11px; color: #0d7680; font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    #mapBtn, .mp-box { background: #24272d; color: #eee; }
+    #mapBtn #mapBtnLabel, .mp-hint, .mp-name small { color: #a8a29c; }
+    .mp-head button { background: #34383f; color: #eee; }
+    .mp-item.sel { background: #1d3a3d; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="mapBtn">🗺️ Cartes <span id="mapBtnLabel"></span></button>
+<div id="mapPanel"><div class="mp-box">
+  <div class="mp-head"><b>Fond de carte</b><button id="mpTest">Tester tout</button><button id="mpClose">✕</button></div>
+  <div class="mp-hint">🟢 fonctionne sur ce téléphone · 🔴 bloqué · Touchez une carte pour l'afficher (choix mémorisé).</div>
+  <div id="mapList"></div>
+</div></div>
+<div id="diag">Diagnostic carte : démarrage…</div>
+<script>
+  // On-screen diagnostics (visible until tiles load), also catches JS errors.
+  window.__diag = { msg: 'démarrage', ok: 0, err: 0, lastErr: '', base: '' };
+  window.showDiag = function() {
+    var d = window.__diag, el = document.getElementById('diag');
+    if (!el) return;
+    el.textContent = 'Carte : ' + d.msg + '\nTaille ' + window.innerWidth + '×' + window.innerHeight +
+      ' · tuiles ok ' + d.ok + ' / erreurs ' + d.err + (d.base ? '\nFond : ' + d.base : '') +
+      (d.lastErr ? '\nDernière erreur : ' + d.lastErr : '') +
+      '\nLeaflet : ' + (typeof L) + ' · en ligne : ' + navigator.onLine;
+  };
+  window.onerror = function(m, src, line) { window.__diag.msg = 'ERREUR JS ' + m + ' (' + line + ')'; window.showDiag(); };
+  window.showDiag();
+</script>
+<script src="leaflet/leaflet.js"></script>
+<script>
+(function() {
+  if (typeof L === 'undefined') {
+    window.__diag.msg = 'leaflet.js non chargé'; window.showDiag();
+    document.getElementById('map').innerHTML =
+      '<div style="display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:24px;color:#9a938d;font-size:14px;">' +
+      'Impossible de charger la bibliothèque de carte.</div>';
+    return;
+  }
+
+  const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([48.81853, 2.34665], 11);
+  const oAttr = '© OpenStreetMap';
+
+  // ---- Fournisseurs de fonds de carte (tous gratuits, sans clé) ----
+  // Chaque serveur peut être bloqué selon le téléphone, l'opérateur, un bloqueur de pub
+  // ou un DNS privé : l'utilisateur peut donc en essayer plusieurs depuis le menu « Cartes ».
+  const IGN = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const providers = [
+    { id: 'osmfr',  name: 'OSM France',            url: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', o: { maxZoom: 20, subdomains: 'abc', attribution: oAttr + ' · OSM France' } },
+    { id: 'osm',    name: 'OpenStreetMap',         url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o: { maxZoom: 19, attribution: oAttr } },
+    { id: 'osmde',  name: 'OSM Allemagne (miroir)', url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', o: { maxZoom: 19, attribution: oAttr + ' · OSM DE' } },
+    { id: 'esrist', name: 'Esri Plan',             url: ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', o: { maxZoom: 19, attribution: '© Esri' } },
+    { id: 'ignplan',name: 'IGN Plan (France)',     url: IGN + '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png', o: { maxZoom: 19, attribution: '© IGN Géoplateforme' } },
+    { id: 'carto',  name: 'CARTO Voyager',         url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', o: { maxZoom: 20, subdomains: 'abcd', attribution: oAttr + ' · © CARTO' } },
+    { id: 'cartol', name: 'CARTO Clair',           url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', o: { maxZoom: 20, subdomains: 'abcd', attribution: oAttr + ' · © CARTO' } },
+    { id: 'cartod', name: 'CARTO Sombre',          url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', o: { maxZoom: 20, subdomains: 'abcd', attribution: oAttr + ' · © CARTO' } },
+    { id: 'hot',    name: 'Humanitaire (HOT)',     url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', o: { maxZoom: 20, subdomains: 'abc', attribution: oAttr + ' · HOT' } },
+    { id: 'cyclosm',name: 'CyclOSM (vélo)',        url: 'https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', o: { maxZoom: 20, subdomains: 'abc', attribution: oAttr + ' · CyclOSM' } },
+    { id: 'esritopo',name:'Esri Topographique',    url: ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', o: { maxZoom: 19, attribution: '© Esri' } },
+    { id: 'topo',   name: 'Relief (OpenTopoMap)',  url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', o: { maxZoom: 17, subdomains: 'abc', attribution: oAttr + ' · OpenTopoMap' } },
+    { id: 'esrisat',name: 'Satellite (Esri)',      url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', o: { maxZoom: 19, attribution: '© Esri, Maxar' } },
+    { id: 'ignsat', name: 'Photos aériennes IGN',  url: IGN + '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg', o: { maxZoom: 19, attribution: '© IGN Géoplateforme' } },
+    { id: 'none',   name: 'Sans fond (trajets seuls)', url: null, o: {} }
+  ];
+  const bases = {}; // utilisé par applyCarto (clé CARTO optionnelle)
+  const byId = {};
+  providers.forEach(p => { byId[p.id] = p; p.status = 'unknown'; p.ms = 0; });
+  const autoOrder = ['osmfr', 'osm', 'osmde', 'esrist', 'ignplan', 'carto', 'hot', 'esrisat', 'ignsat'];
+
+  function layerOf(p) {
+    if (!p.layer) {
+      p.layer = p.url ? L.tileLayer(p.url, Object.assign({ crossOrigin: false }, p.o)) : L.layerGroup();
+      if (p.url) {
+        p.loaded = 0; p.errors = 0;
+        p.layer.on('tileload', () => {
+          p.loaded++; window.__diag.ok++; window.__diag.msg = 'OK'; setStatus(p, 'ok'); window.showDiag();
+          if (window.__diag.ok >= 4) setTimeout(() => { var el = document.getElementById('diag'); if (el && p.errors === 0) el.style.display = 'none'; }, 3000);
+        });
+        p.layer.on('tileerror', (e) => {
+          p.errors++; window.__diag.err++;
+          window.__diag.lastErr = (e && e.tile && e.tile.src ? e.tile.src.split('?')[0].slice(0, 70) : 'tuile');
+          window.showDiag();
+          if (p.errors >= 4 && p.loaded === 0) { setStatus(p, 'fail'); if (autoMode && current === p) autoNext(); }
+        });
+      }
+    }
+    return p.layer;
+  }
+
+  // ---- Choix mémorisé ----
+  const STORE = 'mestrajets.basemap';
+  let saved = null;
+  try { saved = localStorage.getItem(STORE); } catch (e) {}
+  let autoMode = !saved || saved === 'auto' || !byId[saved];
+  let current = null, watchdog = null;
+
+  function useProvider(p, fromAuto) {
+    if (current && current.layer) map.removeLayer(current.layer);
+    current = p;
+    layerOf(p).addTo(map);
+    if (p.layer.bringToBack) p.layer.bringToBack();
+    window.__diag.base = p.name + (autoMode ? ' (auto)' : ''); window.showDiag();
+    document.getElementById('mapBtnLabel').textContent = p.name;
+    renderList();
+    clearTimeout(watchdog);
+    // Si aucune tuile n'arrive en 8 s (serveur muet, pas d'erreur), on considère le fond en échec.
+    if (p.url) watchdog = setTimeout(() => {
+      if (current === p && !p.loaded) { setStatus(p, 'fail'); if (autoMode) autoNext(); }
+    }, 8000);
+  }
+  function autoNext() {
+    const order = autoOrder.map(id => byId[id]);
+    const next = order.find(p => p.status === 'ok') || order.find(p => p.status === 'unknown' || p.status === 'testing');
+    if (next && next !== current) useProvider(next, true);
+    else if (!next) { window.__diag.msg = 'aucun fond de carte ne répond — ouvrez « Cartes » pour tester'; window.showDiag(); }
+  }
+  function choose(id) {
+    if (id === 'auto') {
+      autoMode = true;
+      try { localStorage.setItem(STORE, 'auto'); } catch (e) {}
+      const ok = autoOrder.map(i => byId[i]).find(p => p.status === 'ok');
+      useProvider(ok || byId[autoOrder[0]], true);
+    } else {
+      autoMode = false;
+      try { localStorage.setItem(STORE, id); } catch (e) {}
+      useProvider(byId[id], false);
+    }
+    closePanel();
+  }
+
+  // ---- Test de chaque serveur (charge une tuile de Paris, zoom 11) ----
+  function tileUrl(p) {
+    const c = { z: 11, x: 1037, y: 704, s: (p.o.subdomains || 'a')[0], r: '' };
+    return p.url.replace(/\{(\w)\}/g, (m, k) => (k in c ? c[k] : m));
+  }
+  function setStatus(p, st, ms) {
+    if (p.status === 'ok' && st === 'fail' && p.loaded) return;
+    p.status = st; if (ms) p.ms = ms;
+    renderList();
+  }
+  function testProvider(p) {
+    if (!p.url) return Promise.resolve();
+    setStatus(p, 'testing');
+    return new Promise(resolve => {
+      const img = new Image(), t0 = Date.now();
+      let done = false;
+      const finish = (ok) => {
+        if (done) return; done = true; img.onload = img.onerror = null;
+        setStatus(p, ok ? 'ok' : 'fail', Date.now() - t0); resolve();
+      };
+      img.onload = () => finish(img.naturalWidth > 0);
+      img.onerror = () => finish(false);
+      setTimeout(() => finish(false), 10000);
+      img.src = tileUrl(p) + (p.url.indexOf('?') >= 0 ? '&' : '?') + '_t=' + t0;
+    });
+  }
+  function testAll() {
+    return Promise.all(providers.map(testProvider)).then(() => {
+      if (autoMode && current && current.status !== 'ok') autoNext();
+    });
+  }
+
+  // ---- Menu « Cartes » ----
+  const panel = document.getElementById('mapPanel');
+  function esc0(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function renderList() {
+    const list = document.getElementById('mapList');
+    if (!list) return;
+    const dot = { ok: '🟢', fail: '🔴', testing: '⏳', unknown: '⚪' };
+    let html = '<button class="mp-item' + (autoMode ? ' sel' : '') + '" data-id="auto"><span>✨</span><span class="mp-name">Automatique<small>premier fond qui fonctionne</small></span></button>';
+    providers.forEach(p => {
+      const st = p.url ? dot[p.status] : '⬜';
+      const info = p.status === 'ok' ? (p.ms ? p.ms + ' ms' : 'fonctionne') : p.status === 'fail' ? 'ne répond pas' : p.status === 'testing' ? 'test…' : '';
+      html += '<button class="mp-item' + (!autoMode && current === p ? ' sel' : '') + '" data-id="' + p.id + '"><span>' + st + '</span><span class="mp-name">' +
+        esc0(p.name) + (info ? '<small>' + info + '</small>' : '') + '</span>' + (current === p ? '<span class="mp-cur">affichée</span>' : '') + '</button>';
+    });
+    list.innerHTML = html;
+  }
+  function openPanel() { panel.style.display = 'flex'; renderList(); testAll(); }
+  function closePanel() { panel.style.display = 'none'; }
+  document.getElementById('mapBtn').addEventListener('click', openPanel);
+  document.getElementById('mpClose').addEventListener('click', closePanel);
+  document.getElementById('mpTest').addEventListener('click', testAll);
+  document.getElementById('mapList').addEventListener('click', (e) => {
+    const b = e.target.closest('.mp-item'); if (b) choose(b.getAttribute('data-id'));
+  });
+  panel.addEventListener('click', (e) => { if (e.target === panel) closePanel(); });
+  L.DomEvent.disableClickPropagation(document.getElementById('mapBtn'));
+
+  // Compatibilité : une clé CARTO éventuelle ajoute des fonds (ancien fonctionnement).
+  const layerControl = {
+    addBaseLayer(layer, name) {
+      const p = { id: 'k' + providers.length, name: name + ' (clé)', url: layer._url, o: layer.options, layer: null, status: 'unknown', ms: 0 };
+      providers.splice(providers.length - 1, 0, p); byId[p.id] = p; renderList();
+    }
+  };
+
+  // The WebView can be laid out after the page loads: keep Leaflet's size in sync.
+  function syncSize() { map.invalidateSize(false); window.showDiag(); }
+  window.addEventListener('resize', syncSize);
+  if (window.ResizeObserver) new ResizeObserver(syncSize).observe(document.getElementById('map'));
+  setTimeout(syncSize, 300); setTimeout(syncSize, 1500);
+  window.__diag.msg = 'carte créée, chargement des tuiles…';
+  useProvider(autoMode ? byId[autoOrder[0]] : byId[saved], autoMode);
+  // Teste tous les serveurs en arrière-plan pour que le mode auto bascule vite sur un qui marche.
+  setTimeout(testAll, 400);
+
+  let appliedCartoKey = '';
+  const tripGroup = L.featureGroup().addTo(map);
+  const pinGroup = L.layerGroup().addTo(map);
+  const liveGroup = L.layerGroup().addTo(map);
+  let linesByKey = {};
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function applyCarto(key) {
+    if (!key || key === appliedCartoKey) return;
+    appliedCartoKey = key;
+    const cAttr = oAttr + ' · © CARTO';
+    const specs = [
+      ['Voyager (CARTO)', 'rastertiles/voyager'],
+      ['Clair (CARTO)', 'light_all'],
+      ['Sombre (CARTO)', 'dark_all']
+    ];
+    specs.forEach(([name, style]) => {
+      if (!bases[name]) {
+        const layer = L.tileLayer(
+          'https://basemaps.cartocdn.com/' + style + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(key),
+          { maxZoom: 20, attribution: cAttr }
+        );
+        layerControl.addBaseLayer(layer, name);
+        bases[name] = layer;
+      }
+    });
+  }
+
+  window.renderMapState = function(payload) {
+    try {
+      map.invalidateSize(false);
+      if (payload.cartoKey) applyCarto(payload.cartoKey);
+
+      tripGroup.clearLayers();
+      pinGroup.clearLayers();
+      linesByKey = {};
+
+      const trips = payload.trips || [];
+      for (const t of trips) {
+        if (!t.points || t.points.length < 2) continue;
+        const isCar = !!t.isCar;
+        const casing = L.polyline(t.points, {
+          color: '#ffffff',
+          weight: isCar ? 7 : 5,
+          opacity: 0.72,
+          interactive: false
+        }).addTo(tripGroup);
+
+        const line = L.polyline(t.points, {
+          color: t.color || (isCar ? '#c8102e' : '#0d7680'),
+          weight: isCar ? 3.8 : 2.6,
+          opacity: 0.92,
+          dashArray: isCar ? null : '5 7'
+        }).addTo(tripGroup);
+
+        const popupHtml =
+          '<b>' + esc(t.dateLabel) + '</b> · ' + esc(t.timeLabel) + '<br>' +
+          esc(t.routeLabel) + '<br>' +
+          '<b>' + esc(t.distanceLabel) + '</b>' +
+          (t.fuelLabel ? ' · ' + esc(t.fuelLabel) : '');
+
+        line.bindPopup(popupHtml);
+        line.on('click', function() {
+          if (window.AndroidMapBridge && window.AndroidMapBridge.onTripClicked) {
+            window.AndroidMapBridge.onTripClicked(t.tripKey);
+          }
+        });
+        linesByKey[t.tripKey] = [casing, line];
+      }
+
+      const pins = payload.pins || [];
+      for (const p of pins) {
+        L.circleMarker([p.lat, p.lng], {
+          radius: 4.5 + Math.min(8, p.count || 1),
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#1a1817',
+          fillOpacity: 0.88
+        })
+          .bindTooltip(esc(p.label) + ' · ' + p.count + ' arrivée' + (p.count > 1 ? 's' : ''))
+          .addTo(pinGroup);
+      }
+
+      if (payload.fitBounds) {
+        if (trips.length > 0 && tripGroup.getBounds().isValid()) {
+          map.fitBounds(tripGroup.getBounds(), { padding: [26, 26], maxZoom: 15 });
+        } else if (payload.home) {
+          map.setView(payload.home, 12);
+        }
+      }
+    } catch (err) {
+      console.error('renderMapState error', err);
+    }
+  };
+
+  window.updateLiveTrack = function(points) {
+    liveGroup.clearLayers();
+    if (!points || points.length === 0) return;
+    if (points.length >= 2) {
+      L.polyline(points, { color: '#ffffff', weight: 8, opacity: 0.85 }).addTo(liveGroup);
+      L.polyline(points, { color: '#0d7680', weight: 4.5, opacity: 0.98 }).addTo(liveGroup);
+    }
+    const last = points[points.length - 1];
+    L.marker(last, {
+      icon: L.divIcon({ className: '', html: '<div class="live-pulse"></div>', iconSize: [14, 14], iconAnchor: [7, 7] })
+    }).addTo(liveGroup);
+    map.panTo(last, { animate: true });
+  };
+
+  window.focusTrip = function(tripKey) {
+    const pair = linesByKey[tripKey];
+    if (!pair) return;
+    const line = pair[1];
+    if (line.getBounds().isValid()) {
+      map.fitBounds(line.getBounds(), { padding: [44, 44], maxZoom: 16 });
+    }
+    line.openPopup();
+  };
+
+  window.focusPoint = function(lat, lng) {
+    map.setView([lat, lng], 16, { animate: true });
+  };
+
+  window.fitAllTrips = function() {
+    if (tripGroup.getBounds().isValid()) {
+      map.fitBounds(tripGroup.getBounds(), { padding: [26, 26], maxZoom: 15 });
+    }
+  };
+
+  if (window.AndroidMapBridge && window.AndroidMapBridge.onMapReady) {
+    window.AndroidMapBridge.onMapReady();
+  }
+})();
+</script>
+</body>
+</html>

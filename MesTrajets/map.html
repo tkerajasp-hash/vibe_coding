@@ -15,7 +15,7 @@
   .leaflet-control-layers { border-radius: 10px !important; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; border: none !important; }
   .leaflet-control-zoom { border-radius: 10px !important; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.18) !important; border: none !important; }
   #diag {
-    position: absolute; left: 8px; bottom: 22px; z-index: 1000; max-width: 80%;
+    position: absolute; left: 8px; top: 56px; z-index: 1000; max-width: 80%;
     background: rgba(0,0,0,0.72); color: #ffd54f; font: 11px/1.35 monospace;
     padding: 5px 8px; border-radius: 6px; pointer-events: none; white-space: pre-wrap;
   }
@@ -102,7 +102,7 @@
     el.textContent = 'Carte : ' + d.msg + '\nTaille ' + (window.__sizeTxt || (window.innerWidth + '×' + window.innerHeight)) +
       ' · tuiles ok ' + d.ok + ' / erreurs ' + d.err + (d.base ? '\nFond : ' + d.base : '') +
       (d.lastErr ? '\nDernière erreur : ' + d.lastErr : '') +
-      '\nLeaflet : ' + (typeof L) + ' · en ligne : ' + navigator.onLine;
+      '\nCarte div ' + (document.getElementById('map') ? document.getElementById('map').offsetWidth + '×' + document.getElementById('map').offsetHeight : '?') + ' · écran ' + screen.width + '×' + screen.height + ' · dpr ' + (window.devicePixelRatio||1).toFixed(2) + '\nLeaflet : ' + (typeof L) + ' · en ligne : ' + navigator.onLine;
   };
   window.onerror = function(m, src, line) { window.__diag.msg = 'ERREUR JS ' + m + ' (' + line + ')'; window.showDiag(); };
   window.showDiag();
@@ -155,7 +155,7 @@
         p.loaded = 0; p.errors = 0;
         p.layer.on('tileload', () => {
           p.loaded++; window.__diag.ok++; window.__diag.msg = 'OK'; setStatus(p, 'ok'); window.showDiag();
-          if (window.__diag.ok >= 4) setTimeout(() => { var el = document.getElementById('diag'); if (el && p.errors === 0) el.style.display = 'none'; }, 3000);
+          if (window.__diag.ok >= 4) setTimeout(() => { var el = document.getElementById('diag'); if (el && p.errors === 0 && window.__diagHide) el.style.display = 'none'; }, 3000);
         });
         p.layer.on('tileerror', (e) => {
           p.errors++; window.__diag.err++;

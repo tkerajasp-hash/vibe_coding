@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
+  body { position: relative; overflow: hidden; }
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #f4f1ec; font-family: system-ui, -apple-system, sans-serif; }
   @media (prefers-color-scheme: dark) {
     html, body, #map { background: #16181c; }
@@ -60,7 +61,31 @@
 </head>
 <body>
 <div id="map"></div>
-<button id="mapBtn">🗺️ Cartes <span id="mapBtnLabel"></span></button>
+<script>
+  // Contournement WebView Android : quand l'appli mesure la WebView en « wrap_content »,
+  // la page voit une hauteur quasi nulle (innerHeight ~0) : tout ce qui est en 100 % disparaît.
+  // On force alors une hauteur en pixels.
+  window.__forcedH = 0;
+  window.fixHeight = function() {
+    var ih = window.innerHeight, sh = screen.height || 0;
+    var vv = window.visualViewport ? Math.round(window.visualViewport.height) : 0;
+    var real = Math.max(ih, vv);
+    var h = 0;
+    if (window.__forcedH) {
+      h = real > window.__forcedH + 40 ? 0 : window.__forcedH;
+    } else if (real < 200 && sh > 400) {
+      h = Math.round(sh * 0.6);
+    }
+    window.__forcedH = h;
+    var v = h ? h + 'px' : '';
+    document.documentElement.style.height = v; document.body.style.height = v;
+    var m = document.getElementById('map'); if (m) m.style.height = v;
+    window.__sizeTxt = window.innerWidth + '×' + ih + (vv && vv !== ih ? '/' + vv : '') + (h ? '→' + h : '');
+    var lb = document.getElementById('mapSize'); if (lb) lb.textContent = window.__sizeTxt;
+  };
+  window.fixHeight();
+</script>
+<button id="mapBtn">🗺️ Cartes <span id="mapBtnLabel"></span><span id="mapSize" style="font:10px monospace;color:#c8102e;margin-left:4px"></span></button>
 <div id="mapPanel"><div class="mp-box">
   <div class="mp-head"><b>Fond de carte</b><button id="mpTest">Tester tout</button><button id="mpClose">✕</button></div>
   <div class="mp-hint" id="mpInfo" style="color:#c8102e;font-family:monospace"></div>
@@ -74,7 +99,7 @@
   window.showDiag = function() {
     var d = window.__diag, el = document.getElementById('diag');
     if (!el) return;
-    el.textContent = 'Carte : ' + d.msg + '\nTaille ' + window.innerWidth + '×' + window.innerHeight +
+    el.textContent = 'Carte : ' + d.msg + '\nTaille ' + (window.__sizeTxt || (window.innerWidth + '×' + window.innerHeight)) +
       ' · tuiles ok ' + d.ok + ' / erreurs ' + d.err + (d.base ? '\nFond : ' + d.base : '') +
       (d.lastErr ? '\nDernière erreur : ' + d.lastErr : '') +
       '\nLeaflet : ' + (typeof L) + ' · en ligne : ' + navigator.onLine;
@@ -259,10 +284,10 @@
   };
 
   // The WebView can be laid out after the page loads: keep Leaflet's size in sync.
-  function syncSize() { map.invalidateSize(false); window.showDiag(); }
+  function syncSize() { window.fixHeight(); map.invalidateSize(false); window.showDiag(); }
   window.addEventListener('resize', syncSize);
   if (window.ResizeObserver) new ResizeObserver(syncSize).observe(document.getElementById('map'));
-  setTimeout(syncSize, 300); setTimeout(syncSize, 1500);
+  setTimeout(syncSize, 300); setTimeout(syncSize, 1500); setInterval(syncSize, 2000);
   window.__diag.msg = 'carte créée, chargement des tuiles…';
   useProvider(autoMode ? byId[autoOrder[0]] : byId[saved], autoMode);
   // Teste tous les serveurs en arrière-plan pour que le mode auto bascule vite sur un qui marche.
@@ -301,7 +326,7 @@
 
   window.renderMapState = function(payload) {
     try {
-      map.invalidateSize(false);
+      window.fixHeight(); map.invalidateSize(false);
       if (payload.cartoKey) applyCarto(payload.cartoKey);
 
       tripGroup.clearLayers();
